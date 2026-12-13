@@ -2321,6 +2321,15 @@ const half=(v,ar)=>{if(!v)return '';return String(v).split('، ').map(p=>{const 
 const bi=(a,f)=>(a&&f&&String(a).trim()!==String(f).trim())?[a,f]:(a||f||'');
 const tAF=k=>bi((T.ar||{})[k]||'',(T.fr||{})[k]||'');
 const bv=v=>Array.isArray(v)?`<bdi>${esc(v[0])}</bdi> · <em dir="ltr">${esc(v[1])}</em>`:esc(v);
+// تصغير الخط تلقائيًا حين لا تتسع القيمة لسطرها (بدل قطعها بـ «…»)
+function fitCardText(root){(root||document).querySelectorAll('.xc .xkv b,.xc .k5r b').forEach(b=>{const r=b.parentNode;if(!b.clientWidth||!r.clientWidth)return;
+  b.style.fontSize='';b.style.whiteSpace='';b.style.lineHeight='';const rg=document.createRange();rg.selectNodeContents(b);const cs=getComputedStyle(r),gap=parseFloat(cs.columnGap)||0,pad=(parseFloat(cs.paddingLeft)||0)+(parseFloat(cs.paddingRight)||0),
+    avail=r.clientWidth-pad-[...r.children].filter(x=>x!==b).reduce((a,x)=>a+x.getBoundingClientRect().width+gap,0);
+  const over=()=>rg.getBoundingClientRect().width>avail-1;
+  let f=parseFloat(getComputedStyle(b).fontSize);const f0=f,min=f*.7;while(over()&&f>min){f*=.94;b.style.fontSize=f+'px'}
+  if(over()){b.style.fontSize=(f0*.82)+'px';b.style.whiteSpace='normal';b.style.lineHeight='1.15'}})}
+{let pend=0;const run=()=>{pend=0;(document.fonts&&document.fonts.ready||Promise.resolve()).then(()=>fitCardText())};
+  new MutationObserver(ms=>{if(pend)return;if(ms.some(m=>[...m.addedNodes].some(n=>n.nodeType===1&&(n.classList&&n.classList.contains('xc')||n.querySelector&&n.querySelector('.xc'))))){pend=1;requestAnimationFrame(run)}}).observe(document.documentElement,{childList:true,subtree:true})}
 const kv=(ar,fr,v,ltr)=>v?`<div class="xkv"><span>${ar} <i>${fr}</i></span><b${ltr?' dir="ltr"':''}>${bv(v)}</b></div>`:'';
 function xHead(sub){const i=D.i;return `<div class="xh"><div class="xlg"><img src="${esc(schoolLogo())}" alt=""></div>
   <div class="xhn"><b>${esc(i.name_ar)}</b><small dir="ltr">${esc(i.name_fr)}</small></div>${sub?`<div class="xhs">${sub}</div>`:''}</div>`}
@@ -2393,7 +2402,9 @@ async function printIdCards(items,front,back,vert){await loadQR();
     if(CARD_MODE==='rv'){const mirrored=[];for(let k=0;k<pg.length;k+=cols){const row=pg.slice(k,k+cols).map(back);while(row.length<cols)row.push(blank);mirrored.push(...row.reverse())}
       h+=`<div class="${cls}"${sty}>${mirrored.join('')}</div>`}return h}).join('');
   if(window.QRCode)pa.querySelectorAll('.qrc').forEach(d=>new QRCode(d,{text:d.dataset.url,width:128,height:128,correctLevel:QRCode.CorrectLevel?QRCode.CorrectLevel.M:undefined}));
-  await Promise.all([...pa.querySelectorAll('img')].map(im=>im.complete?0:new Promise(r=>{im.onload=im.onerror=r})));setTimeout(()=>window.print(),300)}
+  await Promise.all([...pa.querySelectorAll('img')].map(im=>im.complete?0:new Promise(r=>{im.onload=im.onerror=r})));
+  try{await (document.fonts&&document.fonts.ready);const old=pa.style.cssText;pa.style.cssText='display:block;position:absolute;left:-10000px;top:0';fitCardText(pa);pa.style.cssText=old}catch(e){}
+  setTimeout(()=>window.print(),300)}
 async function printStaffCards(){const list=D.staff.filter(s=>s.status==='active');if(list.length)await printCards('stf',list)}
 
 // ===== school documents & DRENA reports =====
@@ -2966,7 +2977,12 @@ function bindBalance(){const B=F.bal,fr=k=>T.fr['xc_'+k],ar=k=>T.ar['xc_'+k],mf=
 let CARD_TPL='smart';try{CARD_TPL=localStorage.getItem('amc_cardtpl')||'smart'}catch(e){}
 const CTPLS=[['smart','ct_smart'],['classic','ct_classic'],['modern','ct_modern'],['official','ct_official'],['badge','ct_badge']];
 const CRD={kind:'stu',cls:'',sel:null,q:''};
-function birthBi(s){const d=fdate(s.birth_date).replace(/…+/,''),pa=half(s.birth_place,true),pf=half(s.birth_place,false);
+// مكان بالعربية والفرنسية: «بواكي / Bouaké»، أو اسم مدينة مكتوب بلغة واحدة نجده في قائمة المدن
+function placeAF(v){if(!v)return ['',''];const A=[],F=[];String(v).split(/،\s*|,\s*/).forEach(p=>{p=p.trim();if(!p)return;const q=p.split(' / ');
+    if(q.length>1){A.push(q[0]);F.push(q[1]);return}let hit=null;const n=norm(p);for(const k in GEO){hit=(GEO[k][2]||[]).find(c=>c[0]===p||norm(c[1])===n);if(hit)break}
+    if(hit){A.push(hit[0]);F.push(hit[1])}else{A.push(p);F.push(p)}});return [A.join('، '),F.join(', ')]}
+const placeBi=v=>{const [a,f]=placeAF(v);return bi(a,f)};
+function birthBi(s){const d=fdate(s.birth_date).replace(/…+/,''),[pa,pf]=placeAF(s.birth_place);
   const ar=[d,pa].filter(Boolean).join(' — ');return pf&&pa&&pf!==pa?[ar,pf]:ar}
 function cardDataBase(kind,s){const i=D.i,y=curYear(),a=parseInt(y)||new Date().getFullYear(),valid='31/07/'+(a+1);
   if(kind==='stu'){const c=(D.allClasses||D.classes).find(x=>x.id===s.class_id),f=s.gender==='F',rel={father:'الأب',mother:'الأم',other:''},relF={father:'Père',mother:'Mère',other:''};
@@ -2975,7 +2991,7 @@ function cardDataBase(kind,s){const i=D.i,y=curYear(),a=parseInt(y)||new Date().
       main:[['الفصل','Classe',c?bi(clsAr(c),clsFr(c)):''],['المسار','Parcours',c?tAF(TRK[c.track]):''],['الرقم','Matricule',s.code,1],
         ['الميلاد','Né(e) le',birthBi(s)],['الجنسية','Nationalité',s.nationality?bi(natAr(s.nationality,f),natFr(s.nationality,f)):''],['الجنس','Sexe',s.gender?(f?'أنثى · F':'ذكر · M'):''],['فصيلة الدم','Gr. sanguin',s.blood_group,1]],
       more:[['ولي الأمر','Parent',s.guardian_name?(rel[s.guardian_relation]?[s.guardian_name+' — '+rel[s.guardian_relation],relF[s.guardian_relation]]:s.guardian_name):''],['هاتف الولي','Tél. parent',s.guardian_phone,1],
-        ['العنوان','Adresse',bi(half(s.address,true),half(s.address,false))],['السنة','Année',y,1],['صالحة إلى','Valable au',valid,1]],
+        ['العنوان','Adresse',placeBi(s.address)],['السنة','Année',y,1],['صالحة إلى','Valable au',valid,1]],
       rule:'هذه البطاقة شخصية، وتُظهَر عند الدخول إلى المدرسة. في حال العثور عليها يُرجى إعادتها.',ruleFr:"Carte personnelle à présenter à l'entrée. Si trouvée, merci de la rapporter à l'école."}}
   const f=s.gender==='F';
   return {kind,photo:s.photo_path,ar:s.full_name_ar,fr:s.full_name_fr||'',code:s.staff_number||'',qr:s.card_token?cardUrl(s.card_token):'',token:s.card_token||'',tAr:'بطاقة مهنية',tFr:'CARTE PROFESSIONNELLE',year:y,valid,
@@ -3006,7 +3022,7 @@ function officialBack(d){return `<div class="xc k3 xback"><div class="k3band"></
 // -- vertical badge
 function badgeFront(d){return `<div class="xc xv k4">${xWm()}<div class="k4h"><div class="xlg"><img src="${esc(schoolLogo())}" alt=""></div><div class="xhn"><b>${esc(D.i.name_ar)}</b><small dir="ltr">${esc(D.i.name_fr)}</small></div></div>
   <div class="k4p">${xPhoto(d.photo)}</div><div class="k4n"><div class="xn${fitN(d.ar,15,20)}">${esc(d.ar)}</div>${d.fr?`<div class="xnf${fitN(d.fr,18,24)}" dir="ltr">${esc(d.fr)}</div>`:''}
-  ${d.role?`<span class="k4r">${esc(d.role)}</span>`:''}<b class="k4c" dir="ltr">${esc(d.code||'')}</b></div>
+  ${d.role?`<span class="k4r">${d.roleFr&&d.roleFr!==d.role&&cconf().vals!=='ar'?`<bdi>${esc(d.role)}</bdi> · <em dir="ltr" style="font-style:normal;font-weight:600;font-size:.82em">${esc(d.roleFr)}</em>`:esc(d.role)}</span>`:''}<b class="k4c" dir="ltr">${esc(d.code||'')}</b></div>
   ${d.qr?`<div class="k4q">${kQR(d)}</div>`:'<div style="flex:1"></div>'}<div class="xf${d.kind==='stf'?' g':''}">${d.tAr} <span>·</span> ${d.tFr}</div></div>`}
 function badgeBack(d){return `<div class="xc xv k4 xback"><div class="xh xh2"><b>${d.tAr}</b><small dir="ltr">${esc(d.year)}</small></div>
   <div class="k4i">${kvs(d.main.concat(d.more).filter(r=>!['Classe','Fonction','Matricule','Année'].includes(r[1])))}</div>

@@ -593,6 +593,7 @@ body.sa-on{background:var(--sa-bg)}
 .k5r{display:flex;gap:1mm;font-size:2mm;line-height:1.45;white-space:nowrap;overflow:hidden}
 .k5r span{color:#5a6b62;min-width:13mm}.k5r span i{font-style:normal;font-family:Inter;font-size:1.55mm;color:#8a9a91}
 .k5r b{color:#14261c;overflow:hidden;text-overflow:ellipsis}
+.k5r b em,.xkv b em{font-style:normal;font-family:'Inter',sans-serif;font-weight:600;font-size:.86em;color:#55675d;unicode-bidi:isolate}
 .k5q{flex:none;background:#fff;border:.3mm solid #dfe7e1;border-radius:1.4mm;padding:.6mm;box-shadow:0 .4mm 1mm rgba(0,0,0,.12)}
 .k5q canvas,.k5q img{width:14mm!important;height:14mm!important;display:block}
 .k5f{position:relative;z-index:1;height:5.6mm;margin-top:.8mm;display:flex;align-items:center;justify-content:space-between;padding:0 2.6mm;color:#fff;background:linear-gradient(90deg,var(--k5b,#0F5E2A),var(--k5a,#1B7F3B));border-top:.5mm solid var(--k5c,#E9A81C);font:700 2.1mm Inter}
@@ -2316,7 +2317,11 @@ const cardHelp=id=>`<div class="note" id="${id}Help" style="${CARD_MODE==='rv'||
 // ===== ID cards v2 (front/back, bilingual) =====
 const fitN=(v,a,b)=>{const n=String(v||'').length;return n>b?' s2':n>a?' s1':''};
 const half=(v,ar)=>{if(!v)return '';return String(v).split('، ').map(p=>{const q=p.split(' / ');return q.length>1?(ar?q[0]:q[1]):p}).join(ar?'، ':', ')};
-const kv=(ar,fr,v,ltr)=>v?`<div class="xkv"><span>${ar} <i>${fr}</i></span><b${ltr?' dir="ltr"':''}>${esc(v)}</b></div>`:'';
+// قيمة بلغتين: [عربي, فرنسي] — تُعرض «عربي · Français» (للسفر والتنقل داخل ساحل العاج)
+const bi=(a,f)=>(a&&f&&String(a).trim()!==String(f).trim())?[a,f]:(a||f||'');
+const tAF=k=>bi((T.ar||{})[k]||'',(T.fr||{})[k]||'');
+const bv=v=>Array.isArray(v)?`<bdi>${esc(v[0])}</bdi> · <em dir="ltr">${esc(v[1])}</em>`:esc(v);
+const kv=(ar,fr,v,ltr)=>v?`<div class="xkv"><span>${ar} <i>${fr}</i></span><b${ltr?' dir="ltr"':''}>${bv(v)}</b></div>`:'';
 function xHead(sub){const i=D.i;return `<div class="xh"><div class="xlg"><img src="${esc(schoolLogo())}" alt=""></div>
   <div class="xhn"><b>${esc(i.name_ar)}</b><small dir="ltr">${esc(i.name_fr)}</small></div>${sub?`<div class="xhs">${sub}</div>`:''}</div>`}
 const xWm=()=>`<img class="xwm" src="${esc(schoolLogo())}" alt="">`;
@@ -2961,21 +2966,23 @@ function bindBalance(){const B=F.bal,fr=k=>T.fr['xc_'+k],ar=k=>T.ar['xc_'+k],mf=
 let CARD_TPL='smart';try{CARD_TPL=localStorage.getItem('amc_cardtpl')||'smart'}catch(e){}
 const CTPLS=[['smart','ct_smart'],['classic','ct_classic'],['modern','ct_modern'],['official','ct_official'],['badge','ct_badge']];
 const CRD={kind:'stu',cls:'',sel:null,q:''};
+function birthBi(s){const d=fdate(s.birth_date).replace(/…+/,''),pa=half(s.birth_place,true),pf=half(s.birth_place,false);
+  const ar=[d,pa].filter(Boolean).join(' — ');return pf&&pa&&pf!==pa?[ar,pf]:ar}
 function cardDataBase(kind,s){const i=D.i,y=curYear(),a=parseInt(y)||new Date().getFullYear(),valid='31/07/'+(a+1);
-  if(kind==='stu'){const c=(D.allClasses||D.classes).find(x=>x.id===s.class_id),f=s.gender==='F',rel={father:'الأب',mother:'الأم',other:''};
+  if(kind==='stu'){const c=(D.allClasses||D.classes).find(x=>x.id===s.class_id),f=s.gender==='F',rel={father:'الأب',mother:'الأم',other:''},relF={father:'Père',mother:'Mère',other:''};
     return {kind,photo:s.photo_path,ar:sName(s),fr:s.full_name_fr||'',code:s.code,qr:s.card_token?cardUrl(s.card_token):'',token:s.card_token||'',tAr:'بطاقة مدرسية',tFr:'CARTE SCOLAIRE',year:y,valid,
       role:c?clsAr(c):'',roleFr:c?clsFr(c):'',
-      main:[['الفصل','Classe',c?clsAr(c)+(c.section?'':''):''],['المسار','Parcours',c?t(TRK[c.track]):''],['الرقم','Matricule',s.code,1],
-        ['الميلاد','Né(e) le',[fdate(s.birth_date).replace(/…+/,''),half(s.birth_place,true)].filter(Boolean).join(' — ')],['الجنسية','Nationalité',s.nationality?natAr(s.nationality,f):''],['الجنس','Sexe',s.gender?(f?'أنثى · F':'ذكر · M'):''],['فصيلة الدم','Gr. sanguin',s.blood_group,1]],
-      more:[['ولي الأمر','Parent',(s.guardian_name||'')+(s.guardian_relation&&rel[s.guardian_relation]&&s.guardian_name?' — '+rel[s.guardian_relation]:'')],['هاتف الولي','Tél. parent',s.guardian_phone,1],
-        ['العنوان','Adresse',half(s.address,true)],['السنة','Année',y,1],['صالحة إلى','Valable au',valid,1]],
+      main:[['الفصل','Classe',c?bi(clsAr(c),clsFr(c)):''],['المسار','Parcours',c?tAF(TRK[c.track]):''],['الرقم','Matricule',s.code,1],
+        ['الميلاد','Né(e) le',birthBi(s)],['الجنسية','Nationalité',s.nationality?bi(natAr(s.nationality,f),natFr(s.nationality,f)):''],['الجنس','Sexe',s.gender?(f?'أنثى · F':'ذكر · M'):''],['فصيلة الدم','Gr. sanguin',s.blood_group,1]],
+      more:[['ولي الأمر','Parent',s.guardian_name?(rel[s.guardian_relation]?[s.guardian_name+' — '+rel[s.guardian_relation],relF[s.guardian_relation]]:s.guardian_name):''],['هاتف الولي','Tél. parent',s.guardian_phone,1],
+        ['العنوان','Adresse',bi(half(s.address,true),half(s.address,false))],['السنة','Année',y,1],['صالحة إلى','Valable au',valid,1]],
       rule:'هذه البطاقة شخصية، وتُظهَر عند الدخول إلى المدرسة. في حال العثور عليها يُرجى إعادتها.',ruleFr:"Carte personnelle à présenter à l'entrée. Si trouvée, merci de la rapporter à l'école."}}
   const f=s.gender==='F';
   return {kind,photo:s.photo_path,ar:s.full_name_ar,fr:s.full_name_fr||'',code:s.staff_number||'',qr:s.card_token?cardUrl(s.card_token):'',token:s.card_token||'',tAr:'بطاقة مهنية',tFr:'CARTE PROFESSIONNELLE',year:y,valid,
     role:s.position||t(STYPE[s.staff_type]),roleFr:'',
-    main:[['الوظيفة','Fonction',s.position||t(STYPE[s.staff_type])],['رقم التسجيل','Matricule',s.staff_number,1],['الهاتف','Tél.',s.phone,1],
-      ['الميلاد','Né(e) le',fdate(s.birth_date).replace(/…+/,'')],['الجنسية','Nationalité',s.nationality?natAr(s.nationality,f):''],['فصيلة الدم','Gr. sanguin',s.blood_group,1]],
-    more:[['البريد','E-mail',s.email,1],['المؤهل','Diplôme',s.qualification],['تاريخ التوظيف','Prise de service',s.hire_date?fdate(s.hire_date):'',1],['السنة','Année',y,1],['صالحة إلى','Valable au',valid,1]],
+    main:[['الوظيفة','Fonction',s.position?bi(half(s.position,true),half(s.position,false)):tAF(STYPE[s.staff_type])],['رقم التسجيل','Matricule',s.staff_number,1],['الهاتف','Tél.',s.phone,1],
+      ['الميلاد','Né(e) le',birthBi(s)],['الجنسية','Nationalité',s.nationality?bi(natAr(s.nationality,f),natFr(s.nationality,f)):''],['فصيلة الدم','Gr. sanguin',s.blood_group,1]],
+    more:[['البريد','E-mail',s.email,1],['المؤهل','Diplôme',s.qualification?bi(half(s.qualification,true),half(s.qualification,false)):''],['تاريخ التوظيف','Prise de service',s.hire_date?fdate(s.hire_date):'',1],['السنة','Année',y,1],['صالحة إلى','Valable au',valid,1]],
     rule:'هذه البطاقة شخصية وتبقى ملكاً للمدرسة، وتُعاد عند انتهاء العمل.',ruleFr:"Carte personnelle, propriété de l'établissement, à restituer en fin de fonction."}}
 const kvs=rows=>rows.filter(r=>r[2]).map(r=>kv(r[0],r[1],r[2],r[3])).join('');
 const kQR=d=>d.qr?`<div class="qrc" data-url="${esc(d.qr)}"></div>`:'';
@@ -3068,16 +3075,23 @@ async function loadCardCheck(){const box=document.getElementById('cardBox');if(!
   const S=d.school||{},c=d.class,ok=d.valid;let ph='';
   const sign=async p=>{if(!p)return '';try{const r=await sb.storage.from('media').createSignedUrl(p,900);return r&&r.data?(r.data.signedUrl||r.data.signedURL||''):''}catch(e){return ''}};
   let lg='';[ph,lg]=await Promise.all([sign(d.photo),sign(S.logo)]);
-  box.innerHTML=`<div class="note" style="background:${ok?'#e6f5ea':'#fdecea'};border-color:${ok?'#bfe3c8':'#f3c1bb'};color:${ok?'#0F5E2A':'#b03a2e'};font-size:19px;text-align:center"><b>${ok?'✓ '+t('cv_ok'):'✗ '+t(d.status==='left'?'cv_left':'cv_inactive')}</b></div>
-    <div style="display:flex;gap:12px;align-items:center;margin:14px 0"><img src="${esc(lg||'emblem.png')}" alt="" style="height:64px;width:64px;object-fit:contain" onerror="this.src='emblem.png'"><div><b>${esc(RTL()?S.name_ar:S.name_fr)}</b><br><small class="sub">${esc(RTL()?S.name_fr:S.name_ar)} · ${esc(S.city||'')}</small></div></div>
-    ${ph?`<div style="text-align:center;margin:6px 0 14px"><img src="${esc(ph)}" alt="" style="width:150px;height:190px;object-fit:cover;border-radius:12px;border:3px solid ${ok?'#1B7F3B':'#b03a2e'};box-shadow:0 4px 14px rgba(0,0,0,.15)"><br><small class="sub">${t('cv_photo')}</small></div>`:''}
+  const A=k=>(T.ar||{})[k]||t(k),F=k=>(T.fr||{})[k]||t(k),lb=(ar,fr)=>`<b>${esc(ar)}</b><br><small class="sub" dir="ltr">${esc(fr)}</small>`,
+    two=(ar,fr)=>ar&&fr&&ar!==fr?`<b>${esc(ar)}</b><br><span dir="ltr">${esc(fr)}</span>`:`<b>${esc(ar||fr||'')}</b>`,st=d.status==='left'?'cv_left':'cv_inactive';
+  box.innerHTML=`<div class="note" style="background:${ok?'#e6f5ea':'#fdecea'};border-color:${ok?'#bfe3c8':'#f3c1bb'};color:${ok?'#0F5E2A':'#b03a2e'};font-size:19px;text-align:center"><b>${ok?'✓ '+esc(A('cv_ok')):'✗ '+esc(A(st))}</b><br><span dir="ltr" style="font-size:16px">${ok?'✓ '+esc(F('cv_ok')):'✗ '+esc(F(st))}</span></div>
+    <div style="display:flex;gap:12px;align-items:center;margin:14px 0"><img src="${esc(lg||'emblem.png')}" alt="" style="height:64px;width:64px;object-fit:contain" onerror="this.src='emblem.png'"><div><b>${esc(S.name_ar||'')}</b><br><span dir="ltr">${esc(S.name_fr||'')}</span>${S.city?`<br><small class="sub">${esc(S.city)}</small>`:''}</div></div>
+    ${ph?`<div style="text-align:center;margin:6px 0 14px"><img src="${esc(ph)}" alt="" style="width:150px;height:190px;object-fit:cover;border-radius:12px;border:3px solid ${ok?'#1B7F3B':'#b03a2e'};box-shadow:0 4px 14px rgba(0,0,0,.15)"><br><small class="sub">${esc(A('cv_photo'))} · <span dir="ltr">${esc(F('cv_photo'))}</span></small></div>`:''}
     <table class="tbl" style="min-width:0"><tbody>
-      <tr><td>${t(d.kind==='stu'?'cv_stu':'cv_stf')}</td><td><b style="font-size:18px">${esc(d.name_ar)}</b>${d.name_fr?`<br><span dir="ltr">${esc(d.name_fr)}</span>`:''}</td></tr>
-      ${d.kind==='stu'?`<tr><td>${t('class')}</td><td>${esc(c?clsName(c):t('no_class'))}</td></tr>`:`<tr><td>${t('f_type')}</td><td>${esc(d.position||t(STYPE[d.staff_type]||'ty_other'))}</td></tr>`}
-      ${d.code?`<tr><td>${t('s_code')}</td><td dir="ltr"><b>${esc(d.code)}</b></td></tr>`:''}
-      <tr><td>${t('year')}</td><td dir="ltr">${esc(d.year||'')}</td></tr>
-      ${S.phone?`<tr><td>${t('phone')}</td><td dir="ltr"><a href="tel:${esc(S.phone)}">${esc(S.phone)}</a></td></tr>`:''}</tbody></table>
-    <p class="sub" style="margin-top:12px">${t('cv_note')}</p>`}
+      <tr><td>${lb(A(d.kind==='stu'?'cv_stu':'cv_stf'),F(d.kind==='stu'?'cv_stu':'cv_stf'))}</td><td><b style="font-size:18px">${esc(d.name_ar||'')}</b>${d.name_fr?`<br><span dir="ltr">${esc(d.name_fr)}</span>`:''}</td></tr>
+      ${d.kind==='stu'?(c?`<tr><td>${lb('الفصل','Classe')}</td><td>${two(clsAr(c),clsFr(c))}</td></tr>
+        ${c.cycle&&CYC[c.cycle]?`<tr><td>${lb('المرحلة','Cycle')}</td><td>${two(A(CYC[c.cycle]),F(CYC[c.cycle]))}</td></tr>`:''}
+        ${c.track&&TRK[c.track]?`<tr><td>${lb('المسار','Parcours')}</td><td>${two(A(TRK[c.track]),F(TRK[c.track]))}</td></tr>`:''}`
+        :`<tr><td>${lb('الفصل','Classe')}</td><td>${two(A('no_class'),F('no_class'))}</td></tr>`)
+       :`<tr><td>${lb('الوظيفة','Fonction')}</td><td>${d.position?two(half(d.position,true),half(d.position,false)):two(A(STYPE[d.staff_type]||'ty_other'),F(STYPE[d.staff_type]||'ty_other'))}</td></tr>`}
+      ${d.gender?`<tr><td>${lb('الجنس','Sexe')}</td><td>${d.gender==='F'?two('أنثى','Féminin'):two('ذكر','Masculin')}</td></tr>`:''}
+      ${d.code?`<tr><td>${lb('رقم التسجيل','Matricule')}</td><td dir="ltr"><b>${esc(d.code)}</b></td></tr>`:''}
+      <tr><td>${lb('السنة الدراسية','Année scolaire')}</td><td dir="ltr"><b>${esc(d.year||'')}</b></td></tr>
+      ${S.phone?`<tr><td>${lb('هاتف المدرسة','Tél. école')}</td><td dir="ltr"><a href="tel:${esc(S.phone)}">${esc(S.phone)}</a></td></tr>`:''}</tbody></table>
+    <p class="sub" style="margin-top:12px">${esc(A('cv_note'))}<br><span dir="ltr">${esc(F('cv_note'))}</span></p>`}
 // ===== weekly timetable =====
 const TT={view:'',cls:'',stf:'',cell:null,rows:[],err:''};
 const TT_DEF={days:[1,2,3,4,5],periods:[{s:'07:30',e:'08:30'},{s:'08:30',e:'09:30'},{s:'09:30',e:'10:30'},{s:'10:30',e:'10:45',b:1},{s:'10:45',e:'11:45'},{s:'11:45',e:'12:45'},{s:'15:00',e:'16:00'},{s:'16:00',e:'17:00'}]};
@@ -4691,7 +4705,7 @@ async function annBanner(){const b=document.getElementById('annBox');if(!b)retur
 // ===== Phase 2 (2026): smart card, school shell, home =====
 // -- smart school card (k5)
 function k5Wave(){return `<svg class="k5w" viewBox="0 0 856 540" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H300C230 40 150 60 0 150Z" style="fill:var(--k5a,#1B7F3B)"/><path d="M0 150C150 60 230 40 300 0H340C250 55 160 90 0 190Z" style="fill:var(--k5c,#E9A81C)"/><path d="M856 540H560C640 500 740 470 856 400Z" style="fill:var(--k5a,#1B7F3B)" opacity=".12"/><path d="M856 0V120C780 70 700 40 600 0Z" style="fill:var(--k5c,#E9A81C)" opacity=".18"/></svg>`}
-function k5Row(ar,fr,v,ltr){return v?`<div class="k5r"><span>${ar} <i>${fr}</i></span><b${ltr?' dir="ltr"':''}>${esc(v)}</b></div>`:''}
+function k5Row(ar,fr,v,ltr){return v?`<div class="k5r"><span>${ar} <i>${fr}</i></span><b${ltr?' dir="ltr"':''}>${bv(v)}</b></div>`:''}
 function smartFrontRaw(d,sch,logo){const pick=k=>(d.main.find(r=>r[1]===k)||[])[2];
   const rows=d.kind==='stu'?[['المرحلة','Cycle',d.cyc],['الفصل','Classe',pick('Classe')],['رقم التسجيل','Matricule',d.code,1],['فصيلة الدم','Gr. sang.',pick('Gr. sanguin'),1]]
     :[['الوظيفة','Fonction',pick('Fonction')],['رقم التسجيل','Matricule',d.code,1],['الهاتف','Tél.',pick('Tél.'),1],['فصيلة الدم','Gr. sang.',pick('Gr. sanguin'),1]];
@@ -4703,7 +4717,7 @@ function smartFrontRaw(d,sch,logo){const pick=k=>(d.main.find(r=>r[1]===k)||[])[
 function smartBackRaw(d,sch,logo){return `<div class="xc k5 xback" style="${typeof k5Style==='function'?k5Style():''}">${xWm()}<div class="k5bk"><div class="k5p">${kvs(d.more)}<div class="xr">${d.rule}<br><span dir="ltr">${d.ruleFr}</span></div></div>
    <div class="k5qb">${d.qr?kQR(d)+`<small dir="ltr">${esc(d.token)}</small>`:`<img src="${esc(logo)}" alt="" style="width:15mm;height:15mm;object-fit:contain">`}${xSign()}</div></div>
    <div class="k5f"><span>${esc(sch.name_ar||'')}</span><span dir="ltr">${esc(d.valid?'Valable au '+d.valid:'')}</span></div></div>`}
-function smartFront(kind,s){const d=cardData(kind,s);if(kind==='stu'){const c=(D.allClasses||D.classes).find(x=>x.id===s.class_id);if(c)d.cyc=t(CYC[c.cycle])}return smartFrontRaw(d,D.i,schoolLogo())}
+function smartFront(kind,s){const d=cardData(kind,s);if(kind==='stu'){const c=(D.allClasses||D.classes).find(x=>x.id===s.class_id);if(c)d.cyc=cconf().vals==='ar'?(T.ar||{})[CYC[c.cycle]]||t(CYC[c.cycle]):tAF(CYC[c.cycle])}return smartFrontRaw(d,D.i,schoolLogo())}
 function smartBack(d){return smartBackRaw(d,D.i,schoolLogo())}
 function k5QR(scope){if(window.QRCode)scope.querySelectorAll('.qrc').forEach(d=>{if(!d.firstChild)new QRCode(d,{text:d.dataset.url,width:96,height:96})})}
 
@@ -4856,6 +4870,7 @@ function cconf(){return (D.i&&D.i.card_conf)||{}}
 function cardData(kind,s){const d=cardDataBase(kind,s),c=cconf(),hide=c.hide||[];
   const drop=r=>!((hide.includes('blood')&&r[1]==='Gr. sanguin')||(hide.includes('birth')&&r[1]==='Né(e) le')||(hide.includes('nat')&&r[1]==='Nationalité')||(hide.includes('sex')&&r[1]==='Sexe')||(hide.includes('guard')&&r[1]==='Parent')||(hide.includes('gphone')&&r[1]==='Tél. parent')||(hide.includes('addr')&&r[1]==='Adresse'));
   d.main=d.main.filter(drop);d.more=d.more.filter(drop);
+  if(c.vals==='ar'){const one=r=>Array.isArray(r[2])?[r[0],r[1],r[2][0],r[3]]:r;d.main=d.main.map(one);d.more=d.more.map(one)}
   if(kind==='stu'){if(c.t_ar)d.tAr=c.t_ar;if(c.t_fr)d.tFr=c.t_fr;if(c.rule_ar)d.rule=c.rule_ar;if(c.rule_fr)d.ruleFr=c.rule_fr}
   if(c.valid){d.valid=fdate(c.valid);d.more=d.more.map(r=>r[1]==='Valable au'?[r[0],r[1],d.valid,1]:r)}
   if(hide.includes('blood'))d.noBlood=1;return d}
@@ -4913,12 +4928,13 @@ function setCards(){const b=document.getElementById('setBody'),c=cconf(),hide=c.
     <div class="two" style="margin-top:8px"><div class="fld"><label>${t('scd_tar')}</label><input id="scTa" dir="rtl" value="${esc(c.t_ar||'')}" placeholder="بطاقة مدرسية"></div><div class="fld"><label>${t('scd_tfr')}</label><input id="scTf" dir="ltr" value="${esc(c.t_fr||'')}" placeholder="CARTE SCOLAIRE"></div></div>
     <div class="two"><div class="fld"><label>${t('scd_rar')}</label><textarea id="scRa" dir="rtl" rows="2">${esc(c.rule_ar||'')}</textarea></div><div class="fld"><label>${t('scd_rfr')}</label><textarea id="scRf" dir="ltr" rows="2">${esc(c.rule_fr||'')}</textarea></div></div>
     <div class="fld" style="max-width:260px"><label>${t('scd_valid')}</label><input id="scV" type="date" dir="ltr" value="${esc(c.valid||'')}"><small class="sub">${t('scd_valid_h')}</small></div></div>
+   <div class="cert"><b>🌐 ${LX({ar:'لغة البيانات في البطاقة',fr:'Langue des informations sur la carte',en:'Language of card details'})}</b><div class="chips" style="margin-top:8px">${[['bi',LX({ar:'عربي + فرنسي (مستحسن للسفر والتنقل)',fr:'Arabe + français (conseillé pour les déplacements)',en:'Arabic + French (best for travel)'})],['ar',LX({ar:'عربي فقط',fr:'Arabe seulement',en:'Arabic only'})]].map(([k,l])=>`<label class="chip${(c.vals||'bi')===k?' on':''}" style="cursor:pointer"><input type="radio" name="scL" value="${k}"${(c.vals||'bi')===k?' checked':''} hidden>${l}</label>`).join('')}</div><small class="sub">${LX({ar:'يشمل: الفصل، المرحلة، المسار، مكان الميلاد، الجنسية، العنوان، صلة ولي الأمر، الوظيفة.',fr:'Concerne : classe, cycle, parcours, lieu de naissance, nationalité, adresse, lien du parent, fonction.',en:'Covers: class, cycle, track, place of birth, nationality, address, guardian relation, position.'})}</small></div>
    <div class="cert"><b>👁 ${t('scd_show')}</b><div class="chips" style="margin-top:8px">${H.map(([k,l])=>chk('scH_'+k,!hide.includes(k),t(l))).join('')}</div>${'card_photo' in D.i?`<label class="opt" style="margin-top:8px"><input type="checkbox" id="scPh"${D.i.card_photo!==false?' checked':''}>${t('cv_set_card')}</label>`:''}</div>
    <div class="acts" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn btn-g" id="scGo">💾 ${t('save')}</button><span class="err" id="scErr"></span></div>
    <div class="cert"><b>👀 ${t('scd_prev')}</b><div id="scPv" class="crprev" style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:10px"></div></div>`;
   chipSync(b);
   const v=id=>document.getElementById(id).value.trim();
-  const read=()=>({tpl:(b.querySelector('[name=scT]:checked')||{}).value||'smart',color:(b.querySelector('[name=scC]:checked')||{}).value||'green',t_ar:v('scTa'),t_fr:v('scTf'),rule_ar:v('scRa'),rule_fr:v('scRf'),valid:v('scV')||'',hide:H.map(h=>h[0]).filter(k=>!document.getElementById('scH_'+k).checked)});
+  const read=()=>({tpl:(b.querySelector('[name=scT]:checked')||{}).value||'smart',color:(b.querySelector('[name=scC]:checked')||{}).value||'green',t_ar:v('scTa'),t_fr:v('scTf'),rule_ar:v('scRa'),rule_fr:v('scRf'),valid:v('scV')||'',vals:(b.querySelector('[name=scL]:checked')||{}).value||'bi',hide:H.map(h=>h[0]).filter(k=>!document.getElementById('scH_'+k).checked)});
   const pv=()=>{const box=document.getElementById('scPv');if(!sample){box.innerHTML=`<div class="sub">${t('sc_no_stu')}</div>`;return}const old=D.i.card_conf;D.i.card_conf=read();
     try{const [f,bk]=cardFns('stu',D.i.card_conf.tpl);box.innerHTML=`<div>${f(sample)}</div><div>${bk(sample)}</div>`;k5QR(box)}finally{D.i.card_conf=old}};
   b.querySelectorAll('input,textarea').forEach(x=>x.addEventListener('change',()=>{b.querySelectorAll('[type=radio]').forEach(r=>r.parentNode.classList.toggle('on',r.checked));pv()}));pv();

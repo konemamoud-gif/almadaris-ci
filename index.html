@@ -2391,7 +2391,7 @@ function staffCardFront(s){const i=D.i;
     <div class="xi"><div class="xn${fitN(s.full_name_ar,17,22)}">${esc(s.full_name_ar)}</div>${s.full_name_fr?`<div class="xnf${fitN(s.full_name_fr,20,26)}" dir="ltr">${esc(s.full_name_fr)}</div>`:''}
       ${kv('الوظيفة','Fonction',s.position||t(STYPE[s.staff_type]))}${kv('الهاتف','Tél.',s.phone,1)}${s.status==='left'?kv('مدة العمل','Période',stfPer(s),1):kv('السنة','Année',i.current_year,1)}</div>
     ${s.card_token?`<div class="xq"><div class="qrc" data-url="${esc(cardUrl(s.card_token))}"></div><small dir="ltr">${esc(s.card_token)}</small></div>`:murl(i.stamp_path)?`<div class="xq xq2"><img src="${esc(murl(i.stamp_path))}" alt=""></div>`:''}</div>
-  ${xFoot(s.status==='left'?'بطاقة موظف سابق <span>·</span> ANCIEN PERSONNEL':'بطاقة مهنية <span>·</span> CARTE PROFESSIONNELLE',true)}</div>`}
+  ${xFoot('بطاقة مهنية <span>·</span> CARTE PROFESSIONNELLE',true)}</div>`}
 function staffCardBack(s){const i=D.i;
   return `<div class="xc xback"><div class="xh xh2"><b>${s.status==='left'?'بطاقة موظف سابق':'بطاقة مهنية'}</b><small dir="ltr">${s.status==='left'?'ANCIEN PERSONNEL · '+esc(stfPer(s)):'CARTE PROFESSIONNELLE · '+esc(i.current_year||'')}</small></div>
   <div class="xb2"><div class="xi">${kv('الاسم','Nom',s.full_name_ar)}${kv('الوظيفة','Fonction',s.position||t(STYPE[s.staff_type]))}${kv('البريد','E-mail',s.email,1)}${kv('الهاتف','Tél.',s.phone,1)}
@@ -3016,7 +3016,7 @@ const placeBi=v=>{const [a,f]=placeAF(v);return bi(a,f)};
 function birthBi(s){const d=fdate(s.birth_date).replace(/…+/,''),[pa,pf]=placeAF(s.birth_place);
   const ar=[d,pa].filter(Boolean).join(' — ');return pf&&pa&&pf!==pa?[ar,pf]:ar}
 function cardDataBase(kind,s){const d=cardDataBase0(kind,s);if(kind!=='stu'&&s.status==='left'){const per=stfPer(s);
-  Object.assign(d,{old:1,tAr:'بطاقة موظف سابق',tFr:'ANCIEN PERSONNEL',year:per,valid:s.left_on?fdate(s.left_on):'—',
+  Object.assign(d,{old:1,year:per,valid:s.left_on?fdate(s.left_on):'—',
     rule:'بطاقة تعريف لموظف سابق في المدرسة، ولا تثبت أنه يعمل فيها حاليًا.',ruleFr:"Carte d'ancien membre du personnel : ne prouve pas un emploi actuel dans l'établissement."});
   d.more=d.more.filter(r=>r[1]!=='Valable au').map(r=>r[1]==='Année'?['مدة العمل','Période',per,1]:r);
   if(s.left_on)d.more.push(['تاريخ المغادرة','Fin de service',fdate(s.left_on),1])}return d}

@@ -1530,6 +1530,7 @@ function staffForm(s){s=s||{};
     ${s.id?`<div class="fld"><label>${t('d_status')}</label><select name="status">${opts([['active',t('st_work')],['left',t('st_left2')]],s.status)}</select></div>`:'<div></div>'}</div>
   <div class="two"><div class="fld"><label>${t('qualif')}</label><input name="qualification" list="dl_qual" value="${esc(s.qualification||'')}"></div>
     <div class="fld"><label>${t('hire_date')}</label><input name="hire_date" type="date" dir="ltr" value="${esc(s.hire_date||'')}"></div></div>
+  <div class="two"><div class="fld"><label>${ATL().endF}</label><input name="left_on" type="date" dir="ltr" value="${esc(s.left_on||'')}"><small class="sub">${ATL().endH}</small></div><div></div></div>
   <div class="two"><div class="fld"><label>${t('bdate')}</label><input name="birth_date" type="date" dir="ltr" value="${esc(s.birth_date||'')}"></div>
     <div class="fld"><label>${t('nation')}</label><select name="nationality">${opts(Object.keys(GEO).map(k=>[k,geoName(k)]),s.nationality||'CI')}</select></div></div>
   <div class="two"><div class="fld"><label>${t('staff_no')}</label><input name="staff_number" dir="ltr" value="${esc(s.staff_number||'')}"></div><div class="fld"><label>🩸 ${t('blood')}</label><select name="blood_group" dir="ltr">${opts([['','—'],['A+','A+'],['A-','A−'],['B+','B+'],['B-','B−'],['AB+','AB+'],['AB-','AB−'],['O+','O+'],['O-','O−']],s.blood_group||'')}</select></div></div>
@@ -1551,19 +1552,24 @@ function asgPanel(s){const mine=D.teaching.filter(x=>x.staff_id===s.id);
 
 function tabStaff(){const el=document.getElementById('dtab');
   const editing=D.edit!==null&&D.edit!==undefined;const asg=D.asg&&D.staff.find(s=>s.id===D.asg);
-  el.innerHTML=(editing?staffForm(D.edit===true?null:D.staff.find(s=>s.id===D.edit)):'')+(asg?asgPanel(asg):'')+
+  el.innerHTML=(D.att&&!editing?attPanel():'')+(editing?staffForm(D.edit===true?null:D.staff.find(s=>s.id===D.edit)):'')+(asg?asgPanel(asg):'')+
   `<div class="toolbar">${!editing&&!asg?`<button class="btn btn-o" id="fNew">${t('new_staff')}</button>${cardModeSel('fMode')}<button class="btn btn-l" id="fCards">🪪 ${t('staff_cards')}</button>`:''}</div>${!editing&&!asg?cardHelp('fMode'):''}
   <div class="note">${t('invite_help')}</div>
   ${D.staff.length?`<div class="tblw"><table class="tbl"><thead><tr><th>${t('s_name')}</th><th>${t('f_type')}</th><th>${t('account')}</th><th>${t('n_asg')}</th><th></th></tr></thead><tbody>
   ${D.staff.map(s=>`<tr${s.status==='left'?' class="left"':''}><td><div class="nm">${thumb(s.photo_path,s.full_name_ar)}<b>${esc(s.full_name_ar)}</b></div>${s.full_name_fr?`<br><small dir="ltr">${esc(s.full_name_fr)}</small>`:''}${s.phone?`<br><small dir="ltr">${esc(s.phone)}</small>`:''}</td>
-    <td>${t(STYPE[s.staff_type])}${s.position?`<br><small>${esc(s.position)}</small>`:''}${(s.perms||[]).map(k=>` <span class="badge" style="background:#fff4e0;color:#a35c00">${t(k==='fees'?'perm_fees':k==='payroll'?'perm_pay':'perm_reg')}</span>`).join('')}${s.status==='left'?` <span class="badge bad">${t('st_left2')}</span>`:''}${stfDeps(s)}</td>
+    <td>${t(STYPE[s.staff_type])}${s.position?`<br><small>${esc(s.position)}</small>`:''}${(s.perms||[]).map(k=>` <span class="badge" style="background:#fff4e0;color:#a35c00">${t(k==='fees'?'perm_fees':k==='payroll'?'perm_pay':'perm_reg')}</span>`).join('')}${s.status==='left'?` <span class="badge bad">${t('st_left2')}</span>`:''}${stfDeps(s)}${s.hire_date?`<br><small class="sub" dir="ltr">📅 ${fdate(s.hire_date)}${s.left_on?' → '+fdate(s.left_on):''}</small>`:''}</td>
     <td>${s.user_id?`<span class="badge">✓ ${t('acc_on')}</span>`:`<div class="code" style="font-size:15px;padding:4px 10px">${esc(s.invite_code||'—')}</div><br><button class="btn btn-t sm" data-copy="${s.id}">📋 ${t('copy_inv')}</button>`}<br><button class="btn btn-t sm" data-regen="${s.id}" title="${t('regen_t')}">🔄 ${t(s.user_id?'regen_unlink':'regen')}</button></td>
     <td>${D.teaching.filter(x=>x.staff_id===s.id).length}</td>
-    <td style="white-space:nowrap"><button class="btn btn-t sm" data-att="${s.id}" title="${t('st_attest')}">📄</button><button class="btn btn-t sm" data-asg="${s.id}">${t('asg')}</button><button class="btn btn-t sm" data-edf="${s.id}">${t('edit')}</button><button class="btn btn-t sm red" data-delf="${s.id}">${t('del')}</button></td></tr>`).join('')}
+    <td style="white-space:nowrap"><button class="btn btn-t sm" data-att="${s.id}" title="${t('st_attest')}">📄 ${ATL().btn}</button><button class="btn btn-t sm" data-asg="${s.id}">${t('asg')}</button><button class="btn btn-t sm" data-edf="${s.id}">${t('edit')}</button><button class="btn btn-t sm red" data-delf="${s.id}">${t('del')}</button></td></tr>`).join('')}
   </tbody></table></div>`:`<div class="note">${t('no_staff')}</div>`}`;
   const nb=document.getElementById('fNew');if(nb)nb.onclick=()=>{D.edit=true;D.asg=null;tabStaff()};
   el.querySelectorAll('[data-edf]').forEach(b=>b.onclick=()=>{D.edit=b.dataset.edf;D.asg=null;tabStaff();window.scrollTo(0,0)});
-  el.querySelectorAll('[data-att]').forEach(b=>b.onclick=()=>staffAttest(D.staff.find(x=>x.id===b.dataset.att)));
+  el.querySelectorAll('[data-att]').forEach(b=>b.onclick=()=>{const x=D.staff.find(y=>y.id===b.dataset.att);if(!x)return;D.att={id:x.id,from:x.hire_date||'',to:x.left_on||'',subj:true};tabStaff();window.scrollTo(0,0)});
+  if(D.att&&document.getElementById('atGo')){const g=id=>document.getElementById(id);
+    g('atX').onclick=()=>{D.att=null;tabStaff()};
+    g('atGo').onclick=async()=>{const a=D.att;a.from=g('atFrom').value;a.to=g('atTo').value;a.subj=g('atSub').checked;
+      if(a.from&&a.to&&a.to<a.from){g('atErr').textContent=t('ev_bad');return}g('atErr').textContent='';
+      try{await staffAttest(D.staff.find(x=>x.id===a.id),a)}catch(e){g('atErr').textContent=em(e)}}}
   el.querySelectorAll('[data-asg]').forEach(b=>b.onclick=()=>{D.asg=b.dataset.asg;D.edit=null;tabStaff();window.scrollTo(0,0)});
   el.querySelectorAll('[data-delf]').forEach(b=>b.onclick=async()=>{if(!confirm(t('sure_staff')))return;
     const {error}=await sb.from('staff').delete().eq('id',b.dataset.delf);if(error){alert(em(error));return}await reloadData();tabStaff()});
@@ -1581,8 +1587,10 @@ function tabStaff(){const el=document.getElementById('dtab');
       row.perms=[...ff.querySelectorAll('.perm:checked')].map(x=>x.value);
       if(!row.full_name_ar){er.textContent=t('e_req');return}er.textContent=t('wait');
       if(row.blood_group===null&&!('blood_group' in (D.staff.find(x=>x.id===D.edit)||{})))delete row.blood_group;
+       if(row.left_on===null&&!(D.staff.some(x=>'left_on' in x)))delete row.left_on;
       const r=D.edit===true?await sb.from('staff').insert(row).select().single():await sb.from('staff').update(row).eq('id',D.edit).select().single();
       if(r.error&&/blood_group/.test(r.error.message||'')){er.textContent=t('need_schema28');return}
+      if(r.error&&/left_on/.test(r.error.message||'')){er.textContent=ATL().need;return}
       if(r.error){er.textContent=em(r.error);return}
       try{await savePhoto('staff',r.data)}catch(e){alert(t('ph_fail')+' '+(e.message||e))}D.edit=null;await reloadData();tabStaff()}}
   const ap=document.getElementById('aPanel');
@@ -3067,15 +3075,44 @@ function tabCards(){const el=document.getElementById('dtab'),stu=CRD.kind==='stu
   document.getElementById('crNone').onclick=()=>{pool.forEach(s=>CRD.sel.delete(s.id));tabCards()};
   document.getElementById('crPrint').onclick=async()=>{if(!sel.length)return;if(stu&&sel.some(s=>!s.card_token)){document.getElementById('crErr').textContent=t('need_schema7');return}
     try{await printCards(CRD.kind,sel)}catch(e){document.getElementById('crErr').textContent=em(e)}}}
-// ---- staff work certificate (with photo)
-async function staffAttest(s){const i=D.i,f=s.gender==='F';
-  let code='';try{const {data,error}=await sb.rpc('issue_staff_document',{p_staff:s.id,p_type:'شهادة عمل / ATTESTATION DE TRAVAIL',p_level:(s.position||T.fr[STYPE[s.staff_type]])+' — '+curYear(),p_mention:s.hire_date?'Depuis le '+fdate(s.hire_date):''});if(!error)code=data}catch(e){}
-  const dir=i.director_name?`<b>${esc(i.director_name)}</b>, `:'',fn=esc(s.position||T.fr[STYPE[s.staff_type]]),fnAr=esc(s.position||T.ar[STYPE[s.staff_type]]);
-  const fr=`Je soussigné(e), ${dir}Directeur de l'établissement <b>${esc(i.name_fr)}</b>, atteste que ${f?'Madame':'Monsieur'} <b>${esc(s.full_name_fr||s.full_name_ar)}</b>${s.birth_date?`, ${f?'née':'né'} le <b>${fdate(s.birth_date)}</b>`:''}${s.nationality?`, de nationalité <b>${natFr(s.nationality,f)}</b>`:''}${s.staff_number?`, matricule <b>${esc(s.staff_number)}</b>`:''}, est ${f?'employée':'employé'} dans notre établissement en qualité de <b>${fn}</b>${s.hire_date?` depuis le <b>${fdate(s.hire_date)}</b>`:''}${s.qualification?`, titulaire du diplôme : <b>${esc(s.qualification)}</b>`:''}, et y exerce à ce jour.`;
-  const ar=`يشهد مدير <b>${esc(i.name_ar)}</b>${i.director_name?` السيد(ة) <b>${esc(i.director_name)}</b>`:''} بأن ${f?'السيدة':'السيد'} <b>${esc(s.full_name_ar)}</b>${s.birth_date?`، ${f?'المولودة':'المولود'} بتاريخ <b>${fdate(s.birth_date)}</b>`:''}${s.nationality?`، ${f?'الحاملة':'الحامل'} للجنسية <b>${natAr(s.nationality,f)}</b>`:''}، ${f?'تعمل':'يعمل'} في مدرستنا بصفة <b>${fnAr}</b>${s.hire_date?` منذ <b>${fdate(s.hire_date)}</b>`:''}${s.qualification?`، ${f?'الحاصلة':'الحاصل'} على: <b>${esc(s.qualification)}</b>`:''}، ولا ${f?'تزال':'يزال'} ${f?'تمارس':'يمارس'} عمله إلى تاريخه.`;
-  await printPages(`<section class="ofdoc">${officialHead('ATTESTATION DE TRAVAIL','شهادة عمل')}
-    <div class="ofbody">${docPhoto(s.photo_path)}<p class="offr">${fr}</p><p class="offr">En foi de quoi, la présente attestation lui est délivrée pour servir et valoir ce que de droit.</p>
-    <p class="ofar" dir="rtl">${ar}</p><p class="ofar" dir="rtl">وقد سُلِّمت هذه الشهادة للمعني بالأمر بطلب منه للإدلاء بها عند الحاجة.</p></div>${officialSign(code)}
+// ---- staff work certificate (with photo) / شهادة عمل: جارية (منذ…) أو منتهية (من… إلى…)
+const ATL=()=>LX({ar:{btn:'شهادة عمل',ttl:'شهادة عمل',from:'تاريخ بداية العمل',to:'تاريخ نهاية العمل',toH:'اتركه فارغًا إن كان ما يزال يعمل: تُكتب «ولا يزال يعمل إلى تاريخه».',
+    subj:'ذكر المواد والفصول التي يدرّسها',print:'طباعة الشهادة',endF:'تاريخ نهاية العمل',endH:'للموظف الذي غادر المدرسة (اختياري)',need:'لحفظ تاريخ نهاية العمل نفّذ schema44_staff_left_on.sql في Supabase.'},
+  fr:{btn:'Attestation',ttl:'Attestation / certificat de travail',from:'Date de prise de service',to:'Date de fin de service',toH:"Laisser vide s'il exerce encore : « et y exerce à ce jour ».",
+    subj:'Mentionner les matières et classes enseignées',print:"Imprimer l'attestation",endF:'Date de fin de service',endH:"Pour un membre du personnel qui a quitté l'école (facultatif)",need:'Pour enregistrer la date de fin, exécutez schema44_staff_left_on.sql dans Supabase.'},
+  en:{btn:'Work certificate',ttl:'Work certificate',from:'Start date',to:'End date',toH:'Leave empty if still working: “and still works here to date”.',
+    subj:'Mention subjects and classes taught',print:'Print certificate',endF:'End of service date',endH:'For a staff member who left the school (optional)',need:'To save the end date, run schema44_staff_left_on.sql in Supabase.'}});
+function attPanel(){const a=D.att,s=D.staff.find(x=>x.id===a.id);if(!s)return '';const N=ATL(),tch=D.teaching.some(x=>x.staff_id===s.id);
+  return `<div class="cert" style="margin-top:0;border:2px solid #1B7F3B"><b>📄 ${N.ttl} — ${esc(s.full_name_ar)}</b>
+   <div class="two" style="margin-top:8px"><div class="fld"><label>${N.from}</label><input type="date" id="atFrom" dir="ltr" value="${esc(a.from)}"></div>
+     <div class="fld"><label>${N.to}</label><input type="date" id="atTo" dir="ltr" value="${esc(a.to)}"><small class="sub">${N.toH}</small></div></div>
+   ${tch?`<label class="chip" style="cursor:pointer"><input type="checkbox" id="atSub"${a.subj?' checked':''}> ${N.subj}</label>`:'<input type="checkbox" id="atSub" hidden>'}
+   <div class="acts" style="justify-content:flex-start"><button class="btn btn-g" id="atGo">🖨 ${N.print}</button><button class="btn btn-t" id="atX">${t('cancel')}</button></div><div class="err" id="atErr"></div></div>`}
+async function staffAttest(s,o){o=o||{};const i=D.i,f=s.gender==='F',from=o.from!==undefined?o.from:s.hire_date,to=o.to!==undefined?o.to:'',done=!!to&&to<=todayISO();
+  const fnFr=esc(s.position?half(s.position,false):T.fr[STYPE[s.staff_type]]),fnAr=esc(s.position?half(s.position,true):T.ar[STYPE[s.staff_type]]);
+  let sjA='',sjF='',clA='',clF='';if(o.subj!==false){const rows=D.teaching.filter(x=>x.staff_id===s.id),uq=a=>[...new Set(a.filter(Boolean))];
+    const sj=uq(rows.map(x=>x.subject_id)).map(id=>D.subjects.find(j=>j.id===id)).filter(Boolean),cl=uq(rows.map(x=>x.class_id)).map(id=>(D.allClasses||D.classes).find(c=>c.id===id)).filter(Boolean);
+    sjA=sj.map(j=>j.name_ar).join('، ');sjF=sj.map(j=>j.name_fr||j.name_ar).join(', ');clA=cl.map(clsAr).join('، ');clF=cl.map(clsFr).join(', ')}
+  const period=from&&to?`Du ${fdate(from)} au ${fdate(to)}`:from?'Depuis le '+fdate(from):'';
+  let code='';try{const {data,error}=await sb.rpc('issue_staff_document',{p_staff:s.id,p_type:done?'شهادة عمل / CERTIFICAT DE TRAVAIL':'شهادة عمل / ATTESTATION DE TRAVAIL',p_level:(s.position||T.fr[STYPE[s.staff_type]])+' — '+curYear(),p_mention:period});if(!error)code=data}catch(e){}
+  const dir=i.director_name?`<b>${esc(i.director_name)}</b>, `:'';
+  const who=`${f?'Madame':'Monsieur'} <b>${esc(s.full_name_fr||s.full_name_ar)}</b>${s.birth_date?`, ${f?'née':'né'} le <b>${fdate(s.birth_date)}</b>`:''}${s.nationality?`, de nationalité <b>${natFr(s.nationality,f)}</b>`:''}${s.staff_number?`, matricule <b>${esc(s.staff_number)}</b>`:''}`;
+  const tFr=sjF?`, où ${f?'elle':'il'} ${done?'a enseigné':'enseigne'} : <b>${esc(sjF)}</b>${clF?` (classes : ${esc(clF)})`:''}`:'';
+  const fr=done
+    ?`Je soussigné(e), ${dir}Directeur de l'établissement <b>${esc(i.name_fr||i.name_ar)}</b>, certifie que ${who}, a été ${f?'employée':'employé'} dans notre établissement en qualité de <b>${fnFr}</b>${from?` du <b>${fdate(from)}</b>`:''} au <b>${fdate(to)}</b>${tFr}${s.qualification?`. ${f?'Elle':'Il'} est titulaire du diplôme : <b>${esc(half(s.qualification,false))}</b>`:''}.`
+    :`Je soussigné(e), ${dir}Directeur de l'établissement <b>${esc(i.name_fr||i.name_ar)}</b>, atteste que ${who}, est ${f?'employée':'employé'} dans notre établissement en qualité de <b>${fnFr}</b>${from?` depuis le <b>${fdate(from)}</b>`:''}${to?` et ce jusqu'au <b>${fdate(to)}</b>`:''}${tFr}${s.qualification?`, titulaire du diplôme : <b>${esc(half(s.qualification,false))}</b>`:''}, et y exerce à ce jour.`;
+  const frEnd=done?`${f?'Elle':'Il'} quitte l'établissement libre de tout engagement. En foi de quoi, le présent certificat lui est délivré pour servir et valoir ce que de droit.`
+    :'En foi de quoi, la présente attestation lui est délivrée pour servir et valoir ce que de droit.';
+  const whoA=`${f?'السيدة':'السيد'} <b>${esc(s.full_name_ar)}</b>${s.birth_date?`، ${f?'المولودة':'المولود'} بتاريخ <b>${fdate(s.birth_date)}</b>`:''}${s.nationality?`، ${f?'الحاملة':'الحامل'} للجنسية <b>${natAr(s.nationality,f)}</b>`:''}${s.staff_number?`، ${f?'رقمها':'رقمه'} الوظيفي <b>${esc(s.staff_number)}</b>`:''}`;
+  const tAr=sjA?`، ${done?(f?'وقد درّست':'وقد درّس'):(f?'وتدرّس':'ويدرّس')} ${sjA.includes('،')?'مواد':'مادة'}: <b>${esc(sjA)}</b>${clA?` في ${clA.includes('،')?'الفصول':'فصل'}: ${esc(clA)}`:''}`:'';
+  const ar=done
+    ?`يشهد مدير <b>${esc(i.name_ar)}</b>${i.director_name?` السيد(ة) <b>${esc(i.director_name)}</b>`:''} بأن ${whoA}، ${f?'قد عملت':'قد عمل'} في مدرستنا بصفة <b>${fnAr}</b>${from?` من <b>${fdate(from)}</b>`:''} إلى <b>${fdate(to)}</b>${tAr}${s.qualification?`، ${f?'وهي حاصلة':'وهو حاصل'} على: <b>${esc(half(s.qualification,true))}</b>`:''}.`
+    :`يشهد مدير <b>${esc(i.name_ar)}</b>${i.director_name?` السيد(ة) <b>${esc(i.director_name)}</b>`:''} بأن ${whoA}، ${f?'تعمل':'يعمل'} في مدرستنا بصفة <b>${fnAr}</b>${from?` منذ <b>${fdate(from)}</b>`:''}${to?` إلى غاية <b>${fdate(to)}</b>`:''}${tAr}${s.qualification?`، ${f?'الحاصلة':'الحاصل'} على: <b>${esc(half(s.qualification,true))}</b>`:''}، ولا ${f?'تزال':'يزال'} ${f?'تمارس عملها':'يمارس عمله'} إلى تاريخه.`;
+  const arEnd=done?`وقد ${f?'غادرت':'غادر'} المدرسة ${f?'خاليةَ':'خاليَ'} الذمة من أي التزام، وسُلِّمت ${f?'لها':'له'} هذه الشهادة بطلب ${f?'منها':'منه'} للإدلاء بها عند الحاجة.`
+    :`وقد سُلِّمت هذه الشهادة ${f?'للمعنية':'للمعني'} بالأمر بطلب ${f?'منها':'منه'} للإدلاء بها عند الحاجة.`;
+  await printPages(`<section class="ofdoc">${officialHead(done?'CERTIFICAT DE TRAVAIL':'ATTESTATION DE TRAVAIL','شهادة عمل')}
+    <div class="ofbody">${docPhoto(s.photo_path)}<p class="offr">${fr}</p><p class="offr">${frEnd}</p>
+    <p class="ofar" dir="rtl">${ar}</p><p class="ofar" dir="rtl">${arEnd}</p></div>${officialSign(code)}
     <footer class="off">Al-Madaris CI — ${t('foot')}${code?' · Document vérifiable : '+esc(code):''}</footer></section>`)}
 const docPhoto=p=>`<div class="ofph">${murl(p)?`<img src="${esc(murl(p))}">`:`<div class="ofph0">Photo<br>صورة</div>`}</div>`;
 

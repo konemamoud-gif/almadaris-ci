@@ -2428,7 +2428,7 @@ const natAr=(k,f)=>{const n=(NATS[k]||[])[0];return n?n+(f?'ة':''):''};
 const fdate=d=>d?String(d).slice(0,10).split('-').reverse().join('/'):'……………';
 const todayISO=()=>new Date().toISOString().slice(0,10);
 const lvlRow=c=>c?((LEVELS[c.cycle]||[]).find(a=>a[0]===c.level)||[c.level,c.level,c.level]):['','',''];
-const clsFr=c=>c?lvlRow(c)[2]+(c.section?' '+c.section:''):'';
+const clsFr=c=>c?lvlRow(c)[2]+(c.section?' '+secFr(String(c.section).trim()):''):'';
 const clsAr=c=>c?lvlRow(c)[1]+(c.section?' ('+c.section+')':''):'';
 const nameFr=s=>s.full_name_fr||'';
 const fem=s=>s.gender==='F';
@@ -3103,11 +3103,16 @@ function attPick(){const a=D.att,g=id=>document.getElementById(id),N=ATL(),box=g
   box.querySelectorAll('input').forEach(c=>c.onchange=()=>{if(c.dataset.asc){const [lv,x]=c.dataset.asc.split('|'),o=a.sc[lv]||[];a.sc[lv]=c.checked?[...o,x]:o.filter(y=>y!==x);attFill('lv');attPick();return}
     const k=c.dataset.alv?'lv':'sj',v=c.dataset.alv||c.dataset.asj;if(k==='lv'){a[k]=c.checked?[...a[k],v]:a[k].filter(x=>x!==v);attFill(k);attPick();return}
     a[k]=c.checked?[...a[k],v]:a[k].filter(x=>x!==v);c.parentNode.style.background=c.checked?'#E8F5EC':'#fff';attFill(k)})}
+function attCls(a){const st=a.st,ls=LEVELS[st].filter(l=>a.lv.includes(l[0])),sc=l=>attSecs(st,l[0]).filter(x=>((a.sc||{})[l[0]]||[]).includes(x));
+  return [ls.map(l=>{const x=sc(l);return l[1]+(x.length?' ('+x.join('، ')+')':'')}).join('، '),ls.map(l=>{const x=sc(l);return l[2]+(x.length?' '+x.map(secFr).join(', '):'')}).join(' ; ')]}
 function attFill(k){const a=D.att,g=id=>document.getElementById(id),st=a.st;
-  if(k==='lv'){const ls=LEVELS[st].filter(l=>a.lv.includes(l[0])),sc=l=>attSecs(st,l[0]).filter(x=>((a.sc||{})[l[0]]||[]).includes(x));
-    g('at_clA').value=ls.map(l=>{const x=sc(l);return l[1]+(x.length?' ('+x.join('، ')+')':'')}).join('، ');g('at_clF').value=ls.map(l=>{const x=sc(l);return l[2]+(x.length?' '+x.map(secFr).join(', '):'')}).join(' ; ')}
+  if(k==='lv'){const [ca,cf]=attCls(a);g('at_clA').value=ca;g('at_clF').value=cf}
   else{const js=D.subjects.filter(j=>a.sj.includes(j.id));g('at_sjA').value=js.map(j=>j.name_ar).join('، ');g('at_sjF').value=js.map(j=>j.name_fr||j.name_ar).join(', ')}}
-function openAtt(x){D.att=Object.assign({id:x.id,from:x.hire_date||'',to:x.left_on||''},attDefaults(x));D.edit=null;D.asg=null;tabStaff();window.scrollTo(0,0)}
+function attAuto(x){const rows=D.teaching.filter(r=>r.staff_id===x.id),cl=[...new Set(rows.map(r=>r.class_id))].map(id=>(D.allClasses||D.classes).find(c=>c.id===id)).filter(Boolean);if(!cl.length)return {};
+  const n={};cl.forEach(c=>{const k=c.cycle==='mat'?'pri':c.cycle;if(ST3[k])n[k]=(n[k]||0)+1});const st=Object.keys(n).sort((p,q)=>n[q]-n[p])[0];if(!st)return {};
+  const mine=cl.filter(c=>c.cycle===st),sc={};mine.forEach(c=>{if(c.section)(sc[c.level]=sc[c.level]||[]).includes(c.section)||sc[c.level].push(String(c.section).trim())});
+  return {st,lv:[...new Set(mine.map(c=>c.level))],sc,sj:[...new Set(rows.map(r=>r.subject_id).filter(Boolean))]}}
+function openAtt(x){D.att=Object.assign({id:x.id,from:x.hire_date||'',to:x.left_on||''},attDefaults(x),attAuto(x));if(D.att.st==='col'||D.att.st==='lyc'){const [ca,cf]=attCls(D.att);D.att.clA=ca;D.att.clF=cf}D.edit=null;D.asg=null;tabStaff();window.scrollTo(0,0)}
 function attPanel(){const a=D.att,s=D.staff.find(x=>x.id===a.id);if(!s)return '';const N=ATL(),fl=(k,dir)=>`<div class="fld"><label>${N[k]}</label><input id="at_${k}" dir="${dir}" value="${esc(a[k]||'')}"></div>`;
   return `<div class="cert" style="margin-top:0;border:2px solid #1B7F3B"><b>📄 ${N.ttl} — ${esc(s.full_name_ar)}</b><p class="sub" style="margin:6px 0 0">${N.editH}</p>
    <div class="two" style="margin-top:8px"><div class="fld"><label>${N.from}</label><input type="date" id="atFrom" dir="ltr" value="${esc(a.from)}"></div>

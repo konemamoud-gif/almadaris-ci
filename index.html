@@ -2467,7 +2467,8 @@ async function printPages(html,landscape,opts){await loadQR();
   await Promise.all([...pa.querySelectorAll('img')].map(im=>im.complete?0:new Promise(r=>{im.onload=im.onerror=r})));
   const fits=[...pa.querySelectorAll('.fit1')];if(fits.length){const mm=96/25.4,W=(landscape?281:194)*mm,Hm=(landscape?190:279)*mm,old=pa.style.cssText;
     pa.style.cssText='display:block;position:absolute;left:-10000px;top:0;width:'+W+'px';
-    fits.forEach(sec=>{sec.style.zoom='';const h=sec.scrollHeight;if(h>Hm)sec.style.zoom=String(Math.floor(Hm/h*1000)/1000)});pa.style.cssText=old}
+    fits.forEach(sec=>{sec.style.zoom='';sec.style.height='';const h=sec.scrollHeight;let z=1;if(h>Hm){z=Math.floor(Hm/h*1000)/1000;sec.style.zoom=String(z)}
+      if(!landscape&&sec.classList.contains('onep')){sec.style.height=(295/z)+'mm';sec.style.minHeight='0';sec.style.overflow='hidden';sec.style.boxSizing='border-box'}});pa.style.cssText=old}
   setTimeout(()=>window.print(),300)}
 
 // ---- tab
@@ -3169,7 +3170,7 @@ async function staffAttest(s,o){o=Object.assign(attDefaults(s),o||{});const i=D.
     :`وقد سُلِّمت هذه الشهادة ${f?'للمعنية':'للمعني'} بالأمر بطلب ${f?'منها':'منه'} للإدلاء بها عند الحاجة.`;
   let head=officialHead(done?'CERTIFICAT DE TRAVAIL':'ATTESTATION DE TRAVAIL','شهادة عمل');
   if(done&&head.includes('Année scolaire'))head=head.replace(/<div class="ofr">[\s\S]*?<\/div><\/div>/,`<div class="ofr"><span>Période</span><b dir="ltr">${esc([from&&from.slice(0,4),to.slice(0,4)].filter(Boolean).join(' – '))}</b><span dir="rtl">مدة العمل</span></div></div>`);
-  await printPages(`<section class="ofdoc fit1">${head}
+  await printPages(`<section class="ofdoc fit1 onep">${head}
     <div class="ofbody">${docPhoto(s.photo_path)}<p class="offr">${fr}</p><p class="offr">${frEnd}</p>
     <p class="ofar" dir="rtl">${ar}</p><p class="ofar" dir="rtl">${arEnd}</p></div>${officialSign(code)}
     <footer class="off">Al-Madaris CI — ${t('foot')}${code?' · Document vérifiable : '+esc(code):''}</footer></section>`)}

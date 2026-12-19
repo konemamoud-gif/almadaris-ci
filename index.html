@@ -200,6 +200,7 @@ footer a{color:#ffd08a}
 .idsheet{gap:5mm 6mm!important}
 .crprev{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin:12px 0;padding:12px;background:#eef3ef;border-radius:14px}.crprev>div{display:flex;flex-direction:column;gap:4px;align-items:center}
 .crprev .xc{box-shadow:0 4px 14px rgba(0,0,0,.12)}
+.xold{position:absolute;top:4.2mm;left:-10.5mm;width:36mm;transform:rotate(-45deg);z-index:9;background:#b03a2e;color:#fff;font:800 5.6pt/1.15 'Cairo','Inter',sans-serif;text-align:center;padding:.5mm 0;box-shadow:0 .3mm 1mm rgba(0,0,0,.35);pointer-events:none;white-space:nowrap}.xold span{display:block;font-size:4.8pt;letter-spacing:.2px}
 .idsheet.v{grid-template-columns:repeat(3,54mm)}
 .msth{display:flex;flex-direction:column;gap:8px;margin:10px 0;max-height:420px;overflow:auto;padding:4px}.msb{max-width:85%;padding:8px 12px;border-radius:14px;line-height:1.5;font-size:14px}
 .msb small{display:block;font-size:10px;opacity:.7;margin-top:3px}.msb.mss{background:#e6f5ea;align-self:flex-start}.msb.mp{background:#fff4e0;align-self:flex-end}
@@ -1552,13 +1553,13 @@ function asgPanel(s){const mine=D.teaching.filter(x=>x.staff_id===s.id);
   <div class="acts" style="justify-content:flex-start"><button class="btn btn-t" id="aClose">${t('close')}</button></div></div>`}
 
 function formerList(){const N=ATL(),L2=D.staff.filter(s=>s.status==='left').sort((a,b)=>String(b.left_on||'').localeCompare(String(a.left_on||'')));
-  return `<h3 style="margin:22px 0 8px">🕰 ${N.fTtl} <small class="sub">(${L2.length})</small></h3>${L2.length?`<div class="tblw"><table class="tbl"><thead><tr><th>${t('s_name')}</th><th>${t('f_pos')}</th><th>${N.per}</th><th>${N.wk}</th><th></th></tr></thead><tbody>
+  return `<h3 style="margin:22px 0 8px">🕰 ${N.fTtl} <small class="sub">(${L2.length})</small>${L2.length>1?` <button class="btn btn-l sm" id="oldAll">🪪 ${N.cards}</button>`:''}</h3>${L2.length?`<div class="tblw"><table class="tbl"><thead><tr><th>${t('s_name')}</th><th>${t('f_pos')}</th><th>${N.per}</th><th>${N.wk}</th><th></th></tr></thead><tbody>
   ${L2.map(s=>{const w=s.work_info&&typeof s.work_info==='object'?s.work_info:{},d=attDefaults(s),cl=w.clA||d.clA,sj=w.sjA||d.sjA;
     return `<tr><td><div class="nm">${thumb(s.photo_path,s.full_name_ar)}<b>${esc(s.full_name_ar)}</b></div>${s.full_name_fr?`<br><small dir="ltr">${esc(s.full_name_fr)}</small>`:''}</td>
     <td>${esc(half(s.position,L==='ar')||t(STYPE[s.staff_type]))}${STS(w).length?`<br><small class="sub">${esc(STS(w).map(k=>LX(ST3[k])).join(' + '))}</small>`:''}</td>
     <td dir="ltr" style="white-space:nowrap">${s.hire_date?fdate(s.hire_date):'…'} → ${s.left_on?fdate(s.left_on):'…'}</td>
     <td style="max-width:280px">${sj?`<small><b>${esc(sj)}</b></small>`:''}${cl?`<br><small class="sub">${esc(cl)}</small>`:''}${!sj&&!cl?'<small class="sub">—</small>':''}</td>
-    <td style="white-space:nowrap"><button class="btn btn-t sm" data-att="${s.id}">📄 ${N.btn}</button><button class="btn btn-t sm" data-edf="${s.id}">${t('edit')}</button><button class="btn btn-t sm red" data-delf="${s.id}">${t('del')}</button></td></tr>`}).join('')}
+    <td style="white-space:nowrap"><button class="btn btn-t sm" data-att="${s.id}">📄 ${N.btn}</button><button class="btn btn-t sm" data-oldc="${s.id}">🪪 ${N.card}</button><button class="btn btn-t sm" data-edf="${s.id}">${t('edit')}</button><button class="btn btn-t sm red" data-delf="${s.id}">${t('del')}</button></td></tr>`}).join('')}
   </tbody></table></div>`:`<div class="note">${N.fNone}</div>`}`}
 function tabStaff(){const el=document.getElementById('dtab');
   const editing=D.edit!==null&&D.edit!==undefined;const asg=D.asg&&D.staff.find(s=>s.id===D.asg);
@@ -1576,6 +1577,8 @@ function tabStaff(){const el=document.getElementById('dtab');
   const nb=document.getElementById('fNew');if(nb)nb.onclick=()=>{D.edit=true;D.former=false;D.asg=null;D.att=null;tabStaff()};
   const ob=document.getElementById('fOld');if(ob)ob.onclick=()=>{D.edit=true;D.former=true;D.fw={};D.asg=null;D.att=null;tabStaff();window.scrollTo(0,0)};
   el.querySelectorAll('[data-edf]').forEach(b=>b.onclick=()=>{D.edit=b.dataset.edf;{const x=D.staff.find(y=>y.id===b.dataset.edf);D.fw=Object.assign({},x&&x.work_info&&typeof x.work_info==='object'?x.work_info:{})}D.asg=null;tabStaff();window.scrollTo(0,0)});
+  el.querySelectorAll('[data-oldc]').forEach(b=>b.onclick=()=>{const x=D.staff.find(y=>y.id===b.dataset.oldc);if(x)printFormerCards([x])});
+  {const oa=document.getElementById('oldAll');if(oa)oa.onclick=()=>printFormerCards(D.staff.filter(s=>s.status==='left'))}
   el.querySelectorAll('[data-att]').forEach(b=>b.onclick=()=>{const x=D.staff.find(y=>y.id===b.dataset.att);if(!x)return;openAtt(x)});
   if(D.att&&document.getElementById('atGo')){const g=id=>document.getElementById(id);
     g('atX').onclick=()=>{D.att=null;tabStaff()};
@@ -2387,11 +2390,11 @@ function staffCardFront(s){const i=D.i;
   return `<div class="xc">${xWm()}${xHead()}
   <div class="xb3 x2">${xPhoto(s.photo_path)}
     <div class="xi"><div class="xn${fitN(s.full_name_ar,17,22)}">${esc(s.full_name_ar)}</div>${s.full_name_fr?`<div class="xnf${fitN(s.full_name_fr,20,26)}" dir="ltr">${esc(s.full_name_fr)}</div>`:''}
-      ${kv('الوظيفة','Fonction',s.position||t(STYPE[s.staff_type]))}${kv('الهاتف','Tél.',s.phone,1)}${kv('السنة','Année',i.current_year,1)}</div>
+      ${kv('الوظيفة','Fonction',s.position||t(STYPE[s.staff_type]))}${kv('الهاتف','Tél.',s.phone,1)}${s.status==='left'?kv('مدة العمل','Période',stfPer(s),1):kv('السنة','Année',i.current_year,1)}</div>
     ${s.card_token?`<div class="xq"><div class="qrc" data-url="${esc(cardUrl(s.card_token))}"></div><small dir="ltr">${esc(s.card_token)}</small></div>`:murl(i.stamp_path)?`<div class="xq xq2"><img src="${esc(murl(i.stamp_path))}" alt=""></div>`:''}</div>
-  ${xFoot('بطاقة مهنية <span>·</span> CARTE PROFESSIONNELLE',true)}</div>`}
+  ${xFoot(s.status==='left'?'بطاقة موظف سابق <span>·</span> ANCIEN PERSONNEL':'بطاقة مهنية <span>·</span> CARTE PROFESSIONNELLE',true)}</div>`}
 function staffCardBack(s){const i=D.i;
-  return `<div class="xc xback"><div class="xh xh2"><b>بطاقة مهنية</b><small dir="ltr">CARTE PROFESSIONNELLE · ${esc(i.current_year||'')}</small></div>
+  return `<div class="xc xback"><div class="xh xh2"><b>${s.status==='left'?'بطاقة موظف سابق':'بطاقة مهنية'}</b><small dir="ltr">${s.status==='left'?'ANCIEN PERSONNEL · '+esc(stfPer(s)):'CARTE PROFESSIONNELLE · '+esc(i.current_year||'')}</small></div>
   <div class="xb2"><div class="xi">${kv('الاسم','Nom',s.full_name_ar)}${kv('الوظيفة','Fonction',s.position||t(STYPE[s.staff_type]))}${kv('البريد','E-mail',s.email,1)}${kv('الهاتف','Tél.',s.phone,1)}
     <div class="xr">هذه البطاقة شخصية وتبقى ملكاً للمدرسة، وتُعاد عند انتهاء العمل.<br><span dir="ltr">Carte personnelle, propriété de l'établissement, à restituer en fin de fonction.</span></div></div>
     ${xSign()}</div>
@@ -2432,6 +2435,8 @@ async function printIdCards(items,front,back,vert){await loadQR();
   try{await (document.fonts&&document.fonts.ready);const old=pa.style.cssText;pa.style.cssText='display:block;position:absolute;left:-10000px;top:0';fitCardText(pa);pa.style.cssText=old}catch(e){}
   setTimeout(()=>window.print(),300)}
 async function printStaffCards(){const list=D.staff.filter(s=>s.status==='active');if(list.length)await printCards('stf',list)}
+const oldMark=h=>h.replace(/^(\s*<div class="xc[^"]*"[^>]*>)/,'$1<div class="xold">موظف سابق<span dir="ltr">ANCIEN PERSONNEL</span></div>');
+async function printFormerCards(list){if(!list.length)return;const [f,b]=cardFns('stf',CARD_TPL);await printIdCards(list,s=>oldMark(f(s)),s=>oldMark(b(s)),CARD_TPL==='badge')}
 
 // ===== school documents & DRENA reports =====
 const DOC={view:'stu',cls:'',sid:'',ltype:'simple',res:null};
@@ -2439,6 +2444,7 @@ const NATS={CI:['إيفواري','Ivoirien'],ML:['مالي','Malien'],BF:['بو�
 const natFr=(k,f)=>{const n=(NATS[k]||[])[1];if(!n)return '';return f?(n.endsWith('è')?n:n+'ne').replace('Burkinabène','Burkinabè'):n};
 const natAr=(k,f)=>{const n=(NATS[k]||[])[0];return n?n+(f?'ة':''):''};
 const fdate=d=>d?String(d).slice(0,10).split('-').reverse().join('/'):'……………';
+const stfPer=s=>[s.hire_date?String(s.hire_date).slice(0,4):'…',s.left_on?String(s.left_on).slice(0,4):'…'].join(' – ');
 const todayISO=()=>new Date().toISOString().slice(0,10);
 const lvlRow=c=>c?((LEVELS[c.cycle]||[]).find(a=>a[0]===c.level)||[c.level,c.level,c.level]):['','',''];
 const clsFr=c=>c?lvlRow(c)[2]+(c.section?' '+secFr(String(c.section).trim()):''):'';
@@ -3011,7 +3017,12 @@ function placeAF(v){if(!v)return ['',''];const A=[],F=[];String(v).split(/،\s*|
 const placeBi=v=>{const [a,f]=placeAF(v);return bi(a,f)};
 function birthBi(s){const d=fdate(s.birth_date).replace(/…+/,''),[pa,pf]=placeAF(s.birth_place);
   const ar=[d,pa].filter(Boolean).join(' — ');return pf&&pa&&pf!==pa?[ar,pf]:ar}
-function cardDataBase(kind,s){const i=D.i,y=curYear(),a=parseInt(y)||new Date().getFullYear(),valid='31/07/'+(a+1);
+function cardDataBase(kind,s){const d=cardDataBase0(kind,s);if(kind!=='stu'&&s.status==='left'){const per=stfPer(s);
+  Object.assign(d,{old:1,tAr:'بطاقة موظف سابق',tFr:'ANCIEN PERSONNEL',year:per,valid:s.left_on?fdate(s.left_on):'—',
+    rule:'بطاقة تعريف لموظف سابق في المدرسة، ولا تثبت أنه يعمل فيها حاليًا.',ruleFr:"Carte d'ancien membre du personnel : ne prouve pas un emploi actuel dans l'établissement."});
+  d.more=d.more.filter(r=>r[1]!=='Valable au').map(r=>r[1]==='Année'?['مدة العمل','Période',per,1]:r);
+  if(s.left_on)d.more.push(['تاريخ المغادرة','Fin de service',fdate(s.left_on),1])}return d}
+function cardDataBase0(kind,s){const i=D.i,y=curYear(),a=parseInt(y)||new Date().getFullYear(),valid='31/07/'+(a+1);
   if(kind==='stu'){const c=(D.allClasses||D.classes).find(x=>x.id===s.class_id),f=s.gender==='F',rel={father:'الأب',mother:'الأم',other:''},relF={father:'Père',mother:'Mère',other:''};
     return {kind,photo:s.photo_path,ar:sName(s),fr:s.full_name_fr||'',code:s.code,qr:s.card_token?cardUrl(s.card_token):'',token:s.card_token||'',tAr:'بطاقة مدرسية',tFr:'CARTE SCOLAIRE',year:y,valid,
       role:c?clsAr(c):'',roleFr:c?clsFr(c):'',
@@ -3042,7 +3053,7 @@ function modernBack(d){return `<div class="xc k2 xback"><div class="k2s">${d.qr?
 function offHead(){return `<div class="k3band"></div><div class="k3h"><img src="${esc(schoolLogo())}" alt=""><div><small>RÉPUBLIQUE DE CÔTE D'IVOIRE · <i>Union – Discipline – Travail</i></small><b>${esc(D.i.name_ar)}</b><small dir="ltr" class="k3n">${esc(D.i.name_fr)}</small></div></div>`}
 function officialFront(d){return `<div class="xc k3">${xWm()}${offHead()}<div class="k3t">${d.tAr} — ${d.tFr}</div>
   <div class="k3b">${xPhoto(d.photo)}<div class="xi"><div class="xn${fitN(d.ar,17,22)}">${esc(d.ar)}</div>${d.fr?`<div class="xnf${fitN(d.fr,20,26)}" dir="ltr">${esc(d.fr)}</div>`:''}${kvs(d.main)}</div>
-  ${d.qr?`<div class="xq">${kQR(d)}</div>`:''}</div><div class="k3f"><span>${d.kind==='stu'?'السنة الدراسية':'السنة'} <b dir="ltr">${esc(d.year)}</b></span><span>صالحة إلى <b dir="ltr">${esc(d.valid)}</b></span></div></div>`}
+  ${d.qr?`<div class="xq">${kQR(d)}</div>`:''}</div><div class="k3f"><span>${d.old?'مدة العمل':d.kind==='stu'?'السنة الدراسية':'السنة'} <b dir="ltr">${esc(d.year)}</b></span><span>${d.old?'غادر في':'صالحة إلى'} <b dir="ltr">${esc(d.valid)}</b></span></div></div>`}
 function officialBack(d){return `<div class="xc k3 xback"><div class="k3band"></div><div class="k3t" style="margin-top:1.2mm">${d.tAr} — ${d.tFr} · <span dir="ltr">${esc(d.year)}</span></div>
   <div class="xb2"><div class="xi">${kvs(d.more.filter(r=>r[1]!=='Année'&&r[1]!=='Valable au'))}<div class="xr">${d.rule}<br><span dir="ltr">${d.ruleFr}</span></div></div>${xSign()}</div>
   <div class="k3f"><span>${schoolLine()}</span></div></div>`}
@@ -3096,11 +3107,11 @@ function tabCards(){const el=document.getElementById('dtab'),stu=CRD.kind==='stu
     try{await printCards(CRD.kind,sel)}catch(e){document.getElementById('crErr').textContent=em(e)}}}
 // ---- staff work certificate (with photo) / شهادة عمل: جارية (منذ…) أو منتهية (من… إلى…)
 const ATL=()=>LX({ar:{btn:'شهادة عمل',ttl:'شهادة عمل',from:'تاريخ بداية العمل',to:'تاريخ نهاية العمل',toH:'اتركه فارغًا إن كان ما يزال يعمل: تُكتب «ولا يزال يعمل إلى تاريخه».',
-    subj:'ذكر المواد والفصول التي يدرّسها',print:'طباعة الشهادة',former:'موظف سابق',formerH:'لمن عمل في المدرسة قبل استعمال البرنامج أو غادرها: اكتب اسمه وتاريخ بداية عمله ونهايته، فيُحفظ في الأرشيف بحالة «غادر» ولا يظهر في القوائم اليومية، ثم تُفتح شهادة العمل مباشرة بعد الحفظ.',fnA:'الوظيفة (عربي)',fnF:'Fonction (français)',sjA:'المواد التي يدرّسها أو درّسها (عربي)',sjF:'Matières enseignées (français)',clA:'الفصول أو المستويات (عربي)',clF:'Classes / niveaux (français)',editH:'كل الخانات قابلة للتعديل، خاصة للسنوات التي سبقت البرنامج. الخانة الفارغة لا تُذكر في الشهادة.',endF:'تاريخ نهاية العمل',endH:'للموظف الذي غادر المدرسة (اختياري)',stage:'المرحلة',stMulti:'يمكن اختيار أكثر من مرحلة',stPick:'اختر المرحلة',lvs:'الفصول التي درّس فيها',secs:'الأقسام',sjs:'المواد التي درّسها',noSj:'لا توجد مواد مسجّلة، اكتبها في الخانة أدناه.',wTtl:'بيانات العمل في المدرسة',wH:'المرحلة والفصول والأقسام والمواد التي درّسها، تُحفظ مع الموظف وتظهر تلقائيًا في شهادة العمل.',fTtl:'الموظفون السابقون',fNone:'لا يوجد موظفون سابقون. استعمل زر «🕰 موظف سابق» لإضافة من عمل في المدرسة قبل البرنامج.',per:'مدة العمل',wk:'ما درّسه',needW:'لحفظ بيانات العمل نفّذ schema45_staff_work_info.sql في Supabase.',need:'لحفظ تاريخ نهاية العمل نفّذ schema44_staff_left_on.sql في Supabase.'},
+    subj:'ذكر المواد والفصول التي يدرّسها',print:'طباعة الشهادة',former:'موظف سابق',formerH:'لمن عمل في المدرسة قبل استعمال البرنامج أو غادرها: اكتب اسمه وتاريخ بداية عمله ونهايته، فيُحفظ في الأرشيف بحالة «غادر» ولا يظهر في القوائم اليومية، ثم تُفتح شهادة العمل مباشرة بعد الحفظ.',fnA:'الوظيفة (عربي)',fnF:'Fonction (français)',sjA:'المواد التي يدرّسها أو درّسها (عربي)',sjF:'Matières enseignées (français)',clA:'الفصول أو المستويات (عربي)',clF:'Classes / niveaux (français)',editH:'كل الخانات قابلة للتعديل، خاصة للسنوات التي سبقت البرنامج. الخانة الفارغة لا تُذكر في الشهادة.',endF:'تاريخ نهاية العمل',endH:'للموظف الذي غادر المدرسة (اختياري)',stage:'المرحلة',stMulti:'يمكن اختيار أكثر من مرحلة',stPick:'اختر المرحلة',lvs:'الفصول التي درّس فيها',secs:'الأقسام',sjs:'المواد التي درّسها',noSj:'لا توجد مواد مسجّلة، اكتبها في الخانة أدناه.',wTtl:'بيانات العمل في المدرسة',wH:'المرحلة والفصول والأقسام والمواد التي درّسها، تُحفظ مع الموظف وتظهر تلقائيًا في شهادة العمل.',fTtl:'الموظفون السابقون',card:'بطاقة',cards:'بطاقات كل السابقين',fNone:'لا يوجد موظفون سابقون. استعمل زر «🕰 موظف سابق» لإضافة من عمل في المدرسة قبل البرنامج.',per:'مدة العمل',wk:'ما درّسه',needW:'لحفظ بيانات العمل نفّذ schema45_staff_work_info.sql في Supabase.',need:'لحفظ تاريخ نهاية العمل نفّذ schema44_staff_left_on.sql في Supabase.'},
   fr:{btn:'Attestation',ttl:'Attestation / certificat de travail',from:'Date de prise de service',to:'Date de fin de service',toH:"Laisser vide s'il exerce encore : « et y exerce à ce jour ».",
-    subj:'Mentionner les matières et classes enseignées',print:"Imprimer l'attestation",former:'Ancien membre du personnel',formerH:"Pour une personne qui a travaillé dans l'école avant l'utilisation du logiciel ou qui l'a quittée : saisissez son nom et ses dates de début et de fin. Elle est archivée avec le statut « a quitté » et n'apparaît pas dans les listes quotidiennes ; l'attestation s'ouvre juste après l'enregistrement.",fnA:'Fonction (arabe)',fnF:'Fonction (français)',sjA:'Matières (arabe)',sjF:'Matières enseignées (français)',clA:'Classes / niveaux (arabe)',clF:'Classes / niveaux (français)',editH:'Tous les champs sont modifiables, surtout pour les années antérieures au logiciel. Un champ vide n’apparaît pas sur le document.',endF:'Date de fin de service',endH:"Pour un membre du personnel qui a quitté l'école (facultatif)",stage:'Cycle',stMulti:'plusieurs choix possibles',stPick:'Choisir le cycle',lvs:'Classes enseignées',secs:'Sections',sjs:'Matières enseignées',noSj:'Aucune matière enregistrée : saisissez-les ci-dessous.',wTtl:"Données de service dans l'école",wH:"Cycle, classes, sections et matières enseignées : enregistrés avec la fiche et repris automatiquement dans l'attestation.",fTtl:'Anciens membres du personnel',fNone:"Aucun ancien membre. Utilisez « 🕰 Ancien membre du personnel » pour ajouter une personne ayant travaillé avant le logiciel.",per:'Période',wk:'Enseignement',needW:'Pour enregistrer les données de service, exécutez schema45_staff_work_info.sql dans Supabase.',need:'Pour enregistrer la date de fin, exécutez schema44_staff_left_on.sql dans Supabase.'},
+    subj:'Mentionner les matières et classes enseignées',print:"Imprimer l'attestation",former:'Ancien membre du personnel',formerH:"Pour une personne qui a travaillé dans l'école avant l'utilisation du logiciel ou qui l'a quittée : saisissez son nom et ses dates de début et de fin. Elle est archivée avec le statut « a quitté » et n'apparaît pas dans les listes quotidiennes ; l'attestation s'ouvre juste après l'enregistrement.",fnA:'Fonction (arabe)',fnF:'Fonction (français)',sjA:'Matières (arabe)',sjF:'Matières enseignées (français)',clA:'Classes / niveaux (arabe)',clF:'Classes / niveaux (français)',editH:'Tous les champs sont modifiables, surtout pour les années antérieures au logiciel. Un champ vide n’apparaît pas sur le document.',endF:'Date de fin de service',endH:"Pour un membre du personnel qui a quitté l'école (facultatif)",stage:'Cycle',stMulti:'plusieurs choix possibles',stPick:'Choisir le cycle',lvs:'Classes enseignées',secs:'Sections',sjs:'Matières enseignées',noSj:'Aucune matière enregistrée : saisissez-les ci-dessous.',wTtl:"Données de service dans l'école",wH:"Cycle, classes, sections et matières enseignées : enregistrés avec la fiche et repris automatiquement dans l'attestation.",fTtl:'Anciens membres du personnel',card:'Carte',cards:'Cartes de tous les anciens',fNone:"Aucun ancien membre. Utilisez « 🕰 Ancien membre du personnel » pour ajouter une personne ayant travaillé avant le logiciel.",per:'Période',wk:'Enseignement',needW:'Pour enregistrer les données de service, exécutez schema45_staff_work_info.sql dans Supabase.',need:'Pour enregistrer la date de fin, exécutez schema44_staff_left_on.sql dans Supabase.'},
   en:{btn:'Work certificate',ttl:'Work certificate',from:'Start date',to:'End date',toH:'Leave empty if still working: “and still works here to date”.',
-    subj:'Mention subjects and classes taught',print:'Print certificate',former:'Former staff member',formerH:'For someone who worked at the school before the software was used, or who left: enter the name and start and end dates. They are archived with status “left” and stay out of daily lists; the certificate opens right after saving.',fnA:'Position (Arabic)',fnF:'Position (French)',sjA:'Subjects (Arabic)',sjF:'Subjects (French)',clA:'Classes / levels (Arabic)',clF:'Classes / levels (French)',editH:'Every field can be edited, especially for years before the software. Empty fields are left out.',endF:'End of service date',endH:'For a staff member who left the school (optional)',stage:'Stage',stMulti:'you can pick more than one',stPick:'Choose the stage',lvs:'Classes taught',secs:'Sections',sjs:'Subjects taught',noSj:'No subjects saved: type them below.',wTtl:'Work record at the school',wH:'Stage, classes, sections and subjects taught: saved with the record and filled into the certificate automatically.',fTtl:'Former staff',fNone:'No former staff yet. Use “🕰 Former staff member” to add someone who worked before the software.',per:'Period',wk:'Taught',needW:'To save work records, run schema45_staff_work_info.sql in Supabase.',need:'To save the end date, run schema44_staff_left_on.sql in Supabase.'}});
+    subj:'Mention subjects and classes taught',print:'Print certificate',former:'Former staff member',formerH:'For someone who worked at the school before the software was used, or who left: enter the name and start and end dates. They are archived with status “left” and stay out of daily lists; the certificate opens right after saving.',fnA:'Position (Arabic)',fnF:'Position (French)',sjA:'Subjects (Arabic)',sjF:'Subjects (French)',clA:'Classes / levels (Arabic)',clF:'Classes / levels (French)',editH:'Every field can be edited, especially for years before the software. Empty fields are left out.',endF:'End of service date',endH:'For a staff member who left the school (optional)',stage:'Stage',stMulti:'you can pick more than one',stPick:'Choose the stage',lvs:'Classes taught',secs:'Sections',sjs:'Subjects taught',noSj:'No subjects saved: type them below.',wTtl:'Work record at the school',wH:'Stage, classes, sections and subjects taught: saved with the record and filled into the certificate automatically.',fTtl:'Former staff',card:'Card',cards:'Cards for all former staff',fNone:'No former staff yet. Use “🕰 Former staff member” to add someone who worked before the software.',per:'Period',wk:'Taught',needW:'To save work records, run schema45_staff_work_info.sql in Supabase.',need:'To save the end date, run schema44_staff_left_on.sql in Supabase.'}});
 function attDefaults(x){const rows=D.teaching.filter(r=>r.staff_id===x.id),uq=a=>[...new Set(a.filter(Boolean))];
   const sj=uq(rows.map(r=>r.subject_id)).map(id=>D.subjects.find(j=>j.id===id)).filter(Boolean),cl=uq(rows.map(r=>r.class_id)).map(id=>(D.allClasses||D.classes).find(c=>c.id===id)).filter(Boolean);
   return {sjA:sj.map(j=>j.name_ar).join('، '),sjF:sj.map(j=>j.name_fr||j.name_ar).join(', '),clA:cl.map(clsAr).join('، '),clF:cl.map(clsFr).join(', '),
@@ -3190,7 +3201,9 @@ async function loadCardCheck(){const box=document.getElementById('cardBox');if(!
   let lg='';[ph,lg]=await Promise.all([sign(d.photo),sign(S.logo)]);
   const A=k=>(T.ar||{})[k]||t(k),F=k=>(T.fr||{})[k]||t(k),lb=(ar,fr)=>`<b>${esc(ar)}</b><br><small class="sub" dir="ltr">${esc(fr)}</small>`,
     two=(ar,fr)=>ar&&fr&&ar!==fr?`<b>${esc(ar)}</b><br><span dir="ltr">${esc(fr)}</span>`:`<b>${esc(ar||fr||'')}</b>`,st=d.status==='left'?'cv_left':'cv_inactive';
-  box.innerHTML=`<div class="note" style="background:${ok?'#e6f5ea':'#fdecea'};border-color:${ok?'#bfe3c8':'#f3c1bb'};color:${ok?'#0F5E2A':'#b03a2e'};font-size:19px;text-align:center"><b>${ok?'✓ '+esc(A('cv_ok')):'✗ '+esc(A(st))}</b><br><span dir="ltr" style="font-size:16px">${ok?'✓ '+esc(F('cv_ok')):'✗ '+esc(F(st))}</span></div>
+  const old=d.kind==='stf'&&d.status==='left',per=old?`${d.hire_date?fdate(d.hire_date):'…'} → ${d.left_on?fdate(d.left_on):'…'}`:'';
+  box.innerHTML=(old?`<div class="note" style="background:#fff4e0;border-color:#f3d39b;color:#8a4b00;font-size:19px;text-align:center"><b>🕰 بطاقة موظف سابق: عمل في هذه المدرسة ثم غادرها</b><br><span dir="ltr" style="font-size:16px">Ancien membre du personnel : a travaillé dans cet établissement puis l'a quitté</span><br><b dir="ltr" style="font-size:17px">${esc(per)}</b><br><small>لا تثبت هذه البطاقة أنه يعمل فيها حاليًا · <span dir="ltr">Ne prouve pas un emploi actuel</span></small></div>`
+   :`<div class="note" style="background:${ok?'#e6f5ea':'#fdecea'};border-color:${ok?'#bfe3c8':'#f3c1bb'};color:${ok?'#0F5E2A':'#b03a2e'};font-size:19px;text-align:center"><b>${ok?'✓ '+esc(A('cv_ok')):'✗ '+esc(A(st))}</b><br><span dir="ltr" style="font-size:16px">${ok?'✓ '+esc(F('cv_ok')):'✗ '+esc(F(st))}</span></div>`)+`
     <div style="display:flex;gap:12px;align-items:center;margin:14px 0"><img src="${esc(lg||'emblem.png')}" alt="" style="height:64px;width:64px;object-fit:contain" onerror="this.src='emblem.png'"><div><b>${esc(S.name_ar||'')}</b><br><span dir="ltr">${esc(S.name_fr||'')}</span>${S.city?`<br><small class="sub">${esc(S.city)}</small>`:''}</div></div>
     ${ph?`<div style="text-align:center;margin:6px 0 14px"><img src="${esc(ph)}" alt="" style="width:150px;height:190px;object-fit:cover;border-radius:12px;border:3px solid ${ok?'#1B7F3B':'#b03a2e'};box-shadow:0 4px 14px rgba(0,0,0,.15)"><br><small class="sub">${esc(A('cv_photo'))} · <span dir="ltr">${esc(F('cv_photo'))}</span></small></div>`:''}
     <table class="tbl" style="min-width:0"><tbody>
@@ -3202,7 +3215,7 @@ async function loadCardCheck(){const box=document.getElementById('cardBox');if(!
        :`<tr><td>${lb('الوظيفة','Fonction')}</td><td>${d.position?two(half(d.position,true),half(d.position,false)):two(A(STYPE[d.staff_type]||'ty_other'),F(STYPE[d.staff_type]||'ty_other'))}</td></tr>`}
       ${d.gender?`<tr><td>${lb('الجنس','Sexe')}</td><td>${d.gender==='F'?two('أنثى','Féminin'):two('ذكر','Masculin')}</td></tr>`:''}
       ${d.code?`<tr><td>${lb('رقم التسجيل','Matricule')}</td><td dir="ltr"><b>${esc(d.code)}</b></td></tr>`:''}
-      <tr><td>${lb('السنة الدراسية','Année scolaire')}</td><td dir="ltr"><b>${esc(d.year||'')}</b></td></tr>
+      ${old?`<tr><td>${lb('مدة العمل','Période de service')}</td><td dir="ltr"><b>${esc(per)}</b></td></tr>`:`<tr><td>${lb('السنة الدراسية','Année scolaire')}</td><td dir="ltr"><b>${esc(d.year||'')}</b></td></tr>`}
       ${S.phone?`<tr><td>${lb('هاتف المدرسة','Tél. école')}</td><td dir="ltr"><a href="tel:${esc(S.phone)}">${esc(S.phone)}</a></td></tr>`:''}</tbody></table>
     <p class="sub" style="margin-top:12px">${esc(A('cv_note'))}<br><span dir="ltr">${esc(F('cv_note'))}</span></p>`}
 // ===== weekly timetable =====
@@ -4822,7 +4835,7 @@ function k5Row(ar,fr,v,ltr){return v?`<div class="k5r"><span>${ar} <i>${fr}</i><
 function smartFrontRaw(d,sch,logo){const pick=k=>(d.main.find(r=>r[1]===k)||[])[2];
   const rows=d.kind==='stu'?[['المرحلة','Cycle',d.cyc],['الفصل','Classe',pick('Classe')],['رقم التسجيل','Matricule',d.code,1],['فصيلة الدم','Gr. sang.',pick('Gr. sanguin'),1]]
     :[['الوظيفة','Fonction',pick('Fonction')],['رقم التسجيل','Matricule',d.code,1],['الهاتف','Tél.',pick('Tél.'),1],['فصيلة الدم','Gr. sang.',pick('Gr. sanguin'),1]];
-  const cc=typeof cconf==='function'?cconf():{},ta=d.kind==='stu'&&cc.t_ar?cc.t_ar:(d.kind==='stu'?'البطاقة المدرسية':'البطاقة المهنية'),tf=d.kind==='stu'&&cc.t_fr?cc.t_fr:(d.kind==='stu'?'CARTE SCOLAIRE':'CARTE PROFESSIONNELLE');
+  const cc=typeof cconf==='function'?cconf():{},ta=d.old?d.tAr:d.kind==='stu'&&cc.t_ar?cc.t_ar:(d.kind==='stu'?'البطاقة المدرسية':'البطاقة المهنية'),tf=d.old?d.tFr:d.kind==='stu'&&cc.t_fr?cc.t_fr:(d.kind==='stu'?'CARTE SCOLAIRE':'CARTE PROFESSIONNELLE');
   return `<div class="xc k5" style="${typeof k5Style==='function'?k5Style():''}">${k5Wave()}<div class="k5h"><img src="${esc(logo)}" alt=""><div style="min-width:0"><b>${esc(sch.name_ar||'')}</b><small dir="ltr">${esc(sch.name_fr||'')}</small></div></div>
    <div class="k5t"><b>${esc(ta)}</b><small>${esc(tf)}</small></div>
    <div class="k5b">${xPhoto(d.photo)}<div class="k5i"><div class="xn${fitN(d.ar,15,20)}">${esc(d.ar)}</div>${d.fr?`<div class="xnf${fitN(d.fr,18,24)}" dir="ltr">${esc(d.fr)}</div>`:''}${rows.map(r=>k5Row(...r)).join('')}</div>${d.qr?`<div class="k5q">${kQR(d)}</div>`:''}</div>
@@ -4985,7 +4998,7 @@ function cardData(kind,s){const d=cardDataBase(kind,s),c=cconf(),hide=c.hide||[]
   d.main=d.main.filter(drop);d.more=d.more.filter(drop);
   if(c.vals==='ar'){const one=r=>Array.isArray(r[2])?[r[0],r[1],r[2][0],r[3]]:r;d.main=d.main.map(one);d.more=d.more.map(one)}
   if(kind==='stu'){if(c.t_ar)d.tAr=c.t_ar;if(c.t_fr)d.tFr=c.t_fr;if(c.rule_ar)d.rule=c.rule_ar;if(c.rule_fr)d.ruleFr=c.rule_fr}
-  if(c.valid){d.valid=fdate(c.valid);d.more=d.more.map(r=>r[1]==='Valable au'?[r[0],r[1],d.valid,1]:r)}
+  if(c.valid&&!d.old){d.valid=fdate(c.valid);d.more=d.more.map(r=>r[1]==='Valable au'?[r[0],r[1],d.valid,1]:r)}
   if(hide.includes('blood'))d.noBlood=1;return d}
 function k5Style(){const k=CARD_COL[cconf().color]||CARD_COL.green;return `--k5a:${k[0]};--k5b:${k[1]};--k5c:${k[2]}`}
 

@@ -3169,7 +3169,7 @@ async function staffAttest(s,o){o=Object.assign(attDefaults(s),o||{});const i=D.
     :`وقد سُلِّمت هذه الشهادة ${f?'للمعنية':'للمعني'} بالأمر بطلب ${f?'منها':'منه'} للإدلاء بها عند الحاجة.`;
   let head=officialHead(done?'CERTIFICAT DE TRAVAIL':'ATTESTATION DE TRAVAIL','شهادة عمل');
   if(done&&head.includes('Année scolaire'))head=head.replace(/<div class="ofr">[\s\S]*?<\/div><\/div>/,`<div class="ofr"><span>Période</span><b dir="ltr">${esc([from&&from.slice(0,4),to.slice(0,4)].filter(Boolean).join(' – '))}</b><span dir="rtl">مدة العمل</span></div></div>`);
-  await printPages(`<section class="ofdoc">${head}
+  await printPages(`<section class="ofdoc fit1">${head}
     <div class="ofbody">${docPhoto(s.photo_path)}<p class="offr">${fr}</p><p class="offr">${frEnd}</p>
     <p class="ofar" dir="rtl">${ar}</p><p class="ofar" dir="rtl">${arEnd}</p></div>${officialSign(code)}
     <footer class="off">Al-Madaris CI — ${t('foot')}${code?' · Document vérifiable : '+esc(code):''}</footer></section>`)}
